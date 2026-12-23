@@ -2387,9 +2387,12 @@ window.__lbPrompt=function(finalScore){
    var n=document.getElementById("lbNick").value.trim()||"匿名吃货";
    try{localStorage.setItem("lbNick",n)}catch(e){}
    this.disabled=true;this.textContent="提交中…";
-   fetch(SB_URL+"/rest/v1/scores",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({nickname:n,score:finalScore})})
+   fetch(SB_URL+"/rest/v1/scores?select=score&nickname=eq."+encodeURIComponent(n)+"&order=score.desc&limit=1",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
+   .then(function(r){return r.json()}).then(function(rows){
+     if(rows.length&&finalScore<=rows[0].score){d.innerHTML="<b>没超过最高分 "+rows[0].score+"，不上榜</b>";return}
+     return fetch(SB_URL+"/rest/v1/scores",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({nickname:n,score:finalScore})})
    .then(function(r){if(!r.ok)throw 0;d.innerHTML="<b>上榜成功！</b>";modal.classList.add("show");load()})
-   .catch(function(){d.innerHTML="<b>上榜失败，检查网络</b>"});
+   .catch(function(){d.innerHTML="<b>上榜失败，检查网络</b>"});});
  });
 };
 })();
