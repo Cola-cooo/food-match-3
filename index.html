@@ -1,0 +1,2343 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>美食消消乐</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #faf9f7;
+        --card: #ffffff;
+        --card-2: #e8e3d9;
+        --seg: #efede8;
+        --ink: #29241d;
+        --ink-soft: #7d7668;
+        --accent: #f2a007;
+        --accent-deep: #b96a00;
+        --pink: #ff6b9d;
+        --board-bg: #ffffff;
+        --cell-a: #fdfcfa;
+        --cell-b: #f4f1ea;
+        --shadow: rgba(60, 45, 20, .09);
+        --btn-ink: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171512;
+          --card: #211e1a;
+          --card-2: #37322b;
+          --seg: #26221d;
+          --ink: #f2ede3;
+          --ink-soft: #a79d8d;
+          --accent: #ffb63d;
+          --accent-deep: #ffb63d;
+          --pink: #ff8fab;
+          --board-bg: #211e1a;
+          --cell-a: #26221d;
+          --cell-b: #1e1b17;
+          --shadow: rgba(0, 0, 0, .35);
+          --btn-ink: #4a2c10;
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; }
+      body {
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .wrap {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 18px 16px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* ---------- 顶部 ---------- */
+      .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+      .brand-mark {
+        width: 46px; height: 46px; flex: none; display: block;
+        background: #ffb703; border-radius: 26%;
+        box-shadow: inset 0 -4px 0 rgba(60, 30, 0, .18), inset 0 2px 0 rgba(255,255,255,.35), 0 3px 4px rgba(90, 55, 15, .2);
+      }
+      .brand-mark svg { display: block; width: 100%; height: 100%; }
+      .icon-btn {
+        width: 44px; height: 44px; flex: none; cursor: pointer;
+        display: grid; place-items: center;
+        background: var(--card); color: var(--ink);
+        border: 1px solid var(--card-2); border-radius: 50%;
+        transition: transform .1s ease;
+      }
+      .icon-btn:active { transform: scale(.94); }
+      .icon-btn svg { width: 20px; height: 20px; }
+
+      /* ---------- 数据条 ---------- */
+      .stats { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; padding: 0 2px; }
+      .stat { padding-left: 14px; border-left: 1px solid var(--card-2); }
+      .stat:first-child { padding-left: 0; border-left: 0; }
+      .stat .label { font-size: 11px; color: var(--ink-soft); letter-spacing: .08em; }
+      .stat .value {
+        font-size: 20px; font-weight: 700; line-height: 1.25;
+        font-variant-numeric: tabular-nums; transform-origin: left center;
+      }
+      .stat.score .value { font-size: 27px; line-height: 1.15; }
+      .stat .value.bump { animation: bump .35s ease; }
+      @keyframes bump { 40% { transform: scale(1.18); } }
+
+      .goal { display: flex; align-items: center; gap: 10px; padding: 0 2px; font-size: 12px; color: var(--ink-soft); }
+      .goal .track { flex: 1; height: 5px; border-radius: 99px; overflow: hidden; background: var(--seg); }
+      .goal .fill {
+        height: 100%; width: 0%; border-radius: 99px;
+        background: var(--accent);
+        transition: width .35s ease;
+      }
+      .goal b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+      /* ---------- 棋盘 ---------- */
+      .board-shell {
+        position: relative;
+        background: var(--board-bg);
+        border: 1px solid var(--card-2);
+        border-radius: 24px;
+        padding: 8px;
+        box-shadow: 0 12px 32px var(--shadow);
+      }
+      .board {
+        position: relative; width: 100%; aspect-ratio: 1;
+        border-radius: 18px; overflow: hidden;
+        touch-action: none; user-select: none; -webkit-user-select: none;
+        background:
+          repeating-conic-gradient(var(--cell-a) 0% 25%, var(--cell-b) 0% 50%) 0 0 / 25% 25%;
+      }
+      .tile {
+        position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%;
+        padding: 0; margin: 0; border: 0; background: transparent;
+        cursor: pointer; will-change: transform;
+        transition: transform .26s cubic-bezier(.34, 1.3, .5, 1);
+      }
+      .tile .face {
+        display: block; width: calc(100% - 6px); height: calc(100% - 6px); margin: 3px;
+        border-radius: 26%;
+        box-shadow: inset 0 -4px 0 rgba(60, 30, 0, .18), inset 0 2px 0 rgba(255,255,255,.35), 0 3px 4px rgba(90, 55, 15, .2);
+        transition: transform .16s ease, box-shadow .16s ease;
+        pointer-events: none;
+      }
+      .tile svg { display: block; width: 100%; height: 100%; }
+      .tile:active .face { transform: scale(.92); }
+      .tile.selected { z-index: 3; }
+      .tile.selected .face {
+        transform: scale(1.16) rotate(-4deg);
+        box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--ink), 0 8px 14px rgba(90,55,15,.35);
+        animation: picked .45s ease-in-out infinite alternate;
+      }
+      @keyframes picked { from { transform: scale(1.12) rotate(-4deg); } to { transform: scale(1.2) rotate(3deg); } }
+      .tile.denied .face { animation: denied .32s ease; }
+      @keyframes denied {
+        20% { transform: translateX(-4px) rotate(-4deg); }
+        45% { transform: translateX(4px) rotate(4deg); }
+        70% { transform: translateX(-3px); }
+        90% { transform: translateX(2px); }
+      }
+      .tile.hint .face { animation: hintWiggle .45s ease-in-out 3; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--pink); }
+      @keyframes hintWiggle { 25% { transform: rotate(-7deg) scale(1.08); } 75% { transform: rotate(7deg) scale(1.08); } }
+      .tile.popping { z-index: 4; }
+      .tile.popping .face { animation: pop .4s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+      @keyframes pop {
+        0% { transform: scale(1); filter: brightness(1); opacity: 1; }
+        32% { transform: scale(1.42) rotate(7deg); filter: brightness(1.45) saturate(1.3); opacity: 1;
+              box-shadow: 0 0 0 4px #fff, 0 0 26px 8px rgba(255,255,255,.85); }
+        58% { transform: scale(1.12) rotate(-5deg); filter: brightness(1.7); opacity: .95; }
+        100% { transform: scale(.05) rotate(-22deg); filter: brightness(2); opacity: 0; }
+      }
+      .tile.shuffling .face { animation: flipIn .5s ease; }
+      @keyframes flipIn { 0% { transform: scale(.4) rotateY(90deg); } 100% { transform: scale(1) rotateY(0); } }
+      .tile:focus-visible { outline: none; }
+      .tile:focus-visible .face { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--pink); }
+
+      .spark {
+        position: absolute; border-radius: 50%;
+        pointer-events: none; z-index: 6;
+        animation: sparkFly .62s cubic-bezier(.15, .8, .4, 1) forwards;
+      }
+      @keyframes sparkFly {
+        0% { opacity: 1; }
+        70% { opacity: 1; }
+        to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot, 180deg)) scale(.15); opacity: 0; }
+      }
+      .ring {
+        position: absolute; z-index: 5; pointer-events: none;
+        border: 4px solid #fff; border-radius: 50%;
+        transform: translate(-50%, -50%) scale(.25); opacity: .95;
+        animation: ringOut .5s ease-out forwards;
+      }
+      @keyframes ringOut {
+        to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; border-width: 1px; }
+      }
+      .line-flash {
+        position: absolute; z-index: 5; pointer-events: none; border-radius: 99px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.95) 22%, #fff 50%, rgba(255,255,255,.95) 78%, transparent);
+        box-shadow: 0 0 18px 6px rgba(255,255,255,.75);
+        animation: lineFlash .55s ease-out forwards;
+      }
+      .line-flash.v {
+        background: linear-gradient(180deg, transparent, rgba(255,255,255,.95) 22%, #fff 50%, rgba(255,255,255,.95) 78%, transparent);
+      }
+      @keyframes lineFlash {
+        0% { opacity: 0; transform: scale(.6); }
+        30% { opacity: 1; transform: scale(1.06); }
+        100% { opacity: 0; transform: scale(1.14); }
+      }
+      .confetti {
+        position: absolute; top: -14px; z-index: 9; pointer-events: none;
+        animation: confettiFall var(--dur, 1.15s) cubic-bezier(.3, .6, .6, 1) forwards;
+      }
+      @keyframes confettiFall {
+        0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translate(var(--drift, 0px), 560px) rotate(var(--spin, 540deg)); opacity: 0; }
+      }
+      .board-shell.shake-1 { animation: shakeSm .3s ease; }
+      .board-shell.shake-2 { animation: shakeMd .42s ease; }
+      .board-shell.shake-3 { animation: shakeLg .55s ease; }
+      @keyframes shakeSm { 25% { transform: translate(2px, -1px); } 55% { transform: translate(-2px, 1px); } 80% { transform: translate(1px, 0); } }
+      @keyframes shakeMd {
+        15% { transform: translate(4px, -2px) rotate(.4deg); } 35% { transform: translate(-4px, 2px) rotate(-.4deg); }
+        55% { transform: translate(3px, 1px); } 75% { transform: translate(-2px, -1px); }
+      }
+      @keyframes shakeLg {
+        10% { transform: translate(7px, -4px) rotate(.8deg); } 25% { transform: translate(-7px, 4px) rotate(-.8deg); }
+        40% { transform: translate(6px, 3px) rotate(.6deg); } 58% { transform: translate(-5px, -3px) rotate(-.5deg); }
+        76% { transform: translate(3px, 2px); } 90% { transform: translate(-2px, -1px); }
+      }
+      .score-pop {
+        position: absolute; z-index: 7; pointer-events: none;
+        font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; font-weight: 900;
+        font-size: clamp(19px, 5.5vw, 25px); letter-spacing: .02em;
+        color: #fff; white-space: nowrap;
+        -webkit-text-stroke: 1.5px rgba(90, 45, 0, .85); paint-order: stroke fill;
+        text-shadow: 0 3px 8px rgba(90, 45, 0, .35);
+        transform: translate(-50%, -50%);
+        animation: floatUp 1.05s cubic-bezier(.2, 1.4, .4, 1) forwards;
+      }
+      @keyframes floatUp {
+        0% { opacity: 0; transform: translate(-50%, -25%) scale(.4) rotate(-6deg); }
+        24% { opacity: 1; transform: translate(-50%, -68%) scale(1.3) rotate(3deg); }
+        45% { transform: translate(-50%, -88%) scale(1.05) rotate(0); }
+        100% { opacity: 0; transform: translate(-50%, -210%) scale(1); }
+      }
+      .chain-banner {
+        position: absolute; inset: 0; z-index: 8; display: grid; place-items: center;
+        pointer-events: none; opacity: 0;
+        --chain-color: #e85d04;
+        --chain-size: 28px;
+      }
+      .chain-banner[data-level="3"] { --chain-color: #d81159; --chain-size: 30px; }
+      .chain-banner[data-level="4"] { --chain-color: #6d28d9; --chain-size: 32px; }
+      .chain-banner[data-level="5"] { --chain-color: #d90429; --chain-size: 34px; }
+      .chain-banner.show { animation: chainIn 1.05s ease-out forwards; }
+      .chain-pill {
+        display: flex; align-items: baseline; gap: 8px;
+        max-width: 94%; text-align: center; white-space: nowrap;
+      }
+      .chain-pill b {
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        font-size: calc(var(--chain-size) * var(--chain-scale, 1));
+        font-weight: 900; line-height: 1.15; letter-spacing: .02em;
+      }
+      .chain-pill small {
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: .04em;
+      }
+      /* 无底浮字：纯色粗体 + 细白描边，连锁越深字越大 */
+      .chain-banner[data-level="2"] { --chain-size: 30px; }
+      .chain-banner[data-level="3"] { --chain-size: 33px; }
+      .chain-banner[data-level="4"] { --chain-size: 36px; }
+      .chain-banner[data-level="5"] { --chain-size: 38px; }
+      .chain-pill { flex-direction: column; align-items: center; gap: 0; }
+      .chain-pill b {
+        color: var(--chain-color);
+        -webkit-text-stroke: 1px #fff; paint-order: stroke fill;
+        text-shadow: 0 2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 -2px 0 #fff, 0 5px 14px rgba(90,45,0,.3);
+      }
+      .chain-pill small {
+        color: var(--chain-color); font-size: 13px;
+        text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 -1px 0 #fff;
+      }
+      @keyframes chainIn {
+        0% { opacity: 0; transform: scale(.7) rotate(-5deg); }
+        35% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+        55% { transform: scale(1) rotate(0); }
+        80% { opacity: 1; transform: scale(1); }
+        100% { opacity: 0; transform: translateY(-12px) scale(.98); }
+      }
+
+      /* ---------- 模式切换 ---------- */
+      .mode-tabs {
+        display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;
+        background: var(--seg); border-radius: 999px; padding: 4px;
+      }
+      .mode-tab {
+        border: 0; cursor: pointer; font: inherit; background: transparent; color: var(--ink-soft);
+        border-radius: 999px; padding: 10px 2px; text-align: center;
+        font-size: 14px; font-weight: 600; line-height: 1.3;
+        transition: background .15s ease, color .15s ease, transform .1s ease;
+      }
+      .mode-tab:active { transform: scale(.97); }
+      .mode-tab[aria-pressed="true"] {
+        background: var(--card); color: var(--ink);
+        box-shadow: 0 1px 5px var(--shadow);
+      }
+      .stat.danger .value { color: #e5322d; animation: dangerPulse .5s ease-in-out infinite alternate; }
+      @keyframes dangerPulse { from { transform: scale(1); } to { transform: scale(1.18); } }
+      .goal .fill.time-fill { background: #12b886; }
+      .goal .fill.level-fill { background: #ff6b9d; }
+      .goal[hidden] { display: none; }
+      .goal-obstacle { margin-top: -6px; }
+      .goal .fill.obstacle-fill { background: #3fa7ff; }
+      .goal-obstacle b { white-space: nowrap; }
+
+      /* ---------- 特殊棋子 ---------- */
+      .tile .badge {
+        position: absolute; right: -1px; top: -3px; width: 46%; height: 46%;
+        pointer-events: none; z-index: 2; display: none;
+        filter: drop-shadow(0 2px 2px rgba(60,30,0,.45));
+      }
+      .tile .badge svg { width: 100%; height: 100%; display: block; }
+      .tile.has-special .badge { display: block; }
+      .tile.special-bomb .face {
+        box-shadow: inset 0 -4px 0 rgba(60,30,0,.25), inset 0 0 0 3px rgba(35,22,14,.85),
+          0 0 0 2px #fff, 0 0 14px 3px rgba(255,140,0,.75);
+        animation: bombPulse .7s ease-in-out infinite alternate;
+      }
+      @keyframes bombPulse {
+        from { transform: scale(1); }
+        to { transform: scale(1.07) rotate(-2deg); box-shadow: inset 0 -4px 0 rgba(60,30,0,.25),
+          inset 0 0 0 3px rgba(35,22,14,.85), 0 0 0 2px #fff, 0 0 22px 7px rgba(255,110,0,.95); }
+      }
+      .tile.special-rocket .face {
+        box-shadow: inset 0 -4px 0 rgba(60,30,0,.18), 0 0 0 2px #fff, 0 0 14px 3px rgba(63,167,255,.8);
+        animation: rocketBob .55s ease-in-out infinite alternate;
+      }
+      @keyframes rocketBob { from { transform: translateY(1px) rotate(-2deg); } to { transform: translateY(-3px) rotate(2deg); } }
+      .tile.special-rocket .badge { width: 58%; height: 58%; right: -6%; top: -9%; }
+      .tile.special-rainbow { z-index: 2; }
+      .tile.special-rainbow .face {
+        border-radius: 50%;
+        box-shadow: inset 0 -5px 0 rgba(60,30,0,.2), inset 0 3px 0 rgba(255,255,255,.65),
+          0 0 0 2.5px #fff, 0 0 18px 5px rgba(255,107,157,.85);
+        animation: rainbowSpin 1.6s linear infinite;
+      }
+      @keyframes rainbowSpin {
+        from { transform: rotate(0deg) scale(1.04); filter: hue-rotate(0deg) brightness(1.08); }
+        50% { transform: rotate(180deg) scale(1.1); filter: hue-rotate(180deg) brightness(1.18); }
+        to { transform: rotate(360deg) scale(1.04); filter: hue-rotate(360deg) brightness(1.08); }
+      }
+      .tile.spawned .face { animation: spawnIn .55s cubic-bezier(.2,1.8,.4,1); }
+      @keyframes spawnIn {
+        0% { transform: scale(.2) rotate(-30deg); filter: brightness(2.2); }
+        60% { transform: scale(1.35) rotate(8deg); filter: brightness(1.5); }
+        100% { transform: scale(1) rotate(0); filter: brightness(1); }
+      }
+      .beam {
+        position: absolute; z-index: 6; pointer-events: none; border-radius: 99px;
+        background: linear-gradient(90deg, transparent, rgba(140,220,255,.9) 15%, #fff 50%, rgba(140,220,255,.9) 85%, transparent);
+        box-shadow: 0 0 26px 10px rgba(63,167,255,.75), 0 0 8px 3px #fff;
+        animation: beamOut .55s ease-out forwards;
+      }
+      .beam.v {
+        background: linear-gradient(180deg, transparent, rgba(140,220,255,.9) 15%, #fff 50%, rgba(140,220,255,.9) 85%, transparent);
+      }
+      @keyframes beamOut {
+        0% { opacity: 0; transform: scale(.7); }
+        25% { opacity: 1; transform: scale(1.05); }
+        100% { opacity: 0; transform: scale(1.12); }
+      }
+      .board-flash {
+        position: absolute; inset: 0; z-index: 7; pointer-events: none; border-radius: 18px;
+        animation: flashOut .6s ease-out forwards;
+      }
+      .board-flash.boom { background: radial-gradient(circle at var(--fx,50%) var(--fy,50%), rgba(255,255,255,.95), rgba(255,170,40,.75) 32%, rgba(255,90,0,.35) 58%, transparent 78%); }
+      .board-flash.rainbow {
+        background: linear-gradient(115deg, rgba(255,80,80,.55), rgba(255,180,40,.55), rgba(255,240,90,.55),
+          rgba(70,220,140,.55), rgba(70,160,255,.55), rgba(160,90,255,.55));
+      }
+      @keyframes flashOut { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+      /* ---------- 障碍：冰冻 / 锁链（只在后期关卡出现） ---------- */
+      .tile .obstacle {
+        position: absolute; inset: 1px; z-index: 3;
+        pointer-events: none; display: none; border-radius: 24%;
+      }
+      .tile.has-ice .obstacle, .tile.has-lock .obstacle { display: block; }
+      .tile .obstacle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      .tile.has-ice { cursor: not-allowed; }
+      .tile.has-ice .face { filter: saturate(.68) brightness(1.07); }
+      .tile.has-ice .obstacle {
+        background: linear-gradient(145deg, rgba(230,249,255,.62), rgba(125,205,255,.32) 48%, rgba(190,235,255,.52));
+        border: 2px solid rgba(255,255,255,.95);
+        box-shadow: inset 0 0 0 2px rgba(90,180,240,.45),
+          inset 0 -9px 15px rgba(70,160,230,.38), inset 0 7px 10px rgba(255,255,255,.55),
+          0 3px 7px rgba(40,110,170,.3);
+      }
+      .tile.ice-2 .obstacle {
+        background: linear-gradient(145deg, rgba(208,243,255,.94), rgba(72,172,245,.64) 52%, rgba(170,226,255,.88));
+        border-width: 3px;
+        box-shadow: inset 0 0 0 2px rgba(50,145,225,.6),
+          inset 0 -11px 17px rgba(45,140,225,.5), inset 0 8px 11px rgba(255,255,255,.65),
+          0 4px 9px rgba(35,105,175,.38);
+      }
+      .tile.has-lock { cursor: not-allowed; }
+      .tile.has-lock .face { filter: saturate(.8) brightness(.93); }
+      .tile.has-lock .obstacle { filter: drop-shadow(0 3px 3px rgba(40,30,20,.4)); }
+      .tile.obstacle-hit { z-index: 4; }
+      .tile.obstacle-hit .obstacle { animation: obstacleHit .4s ease; }
+      @keyframes obstacleHit {
+        30% { transform: scale(1.14) rotate(-3deg); }
+        60% { transform: scale(.95) rotate(2deg); }
+        100% { transform: scale(1) rotate(0); }
+      }
+      .score-pop.ice-pop { color: #c9efff; -webkit-text-stroke: 1.5px rgba(20,90,150,.9); }
+      .score-pop.lock-pop { color: #ffe3a3; -webkit-text-stroke: 1.5px rgba(120,72,0,.9); }
+
+      /* ---------- 结算浮层 ---------- */
+      .overlay {
+        position: absolute; inset: 0; z-index: 12; display: none; place-items: center;
+        background: rgba(60, 35, 10, .38); border-radius: 26px; padding: 18px;
+      }
+      .overlay.show { display: grid; }
+      /* 结算提示：最初的卡片底板，和页面其他卡片一致 */
+      .overlay-card {
+        background: var(--card); border: 1px solid var(--card-2);
+        border-radius: 24px;
+        box-shadow: 0 20px 44px rgba(60, 35, 10, .3);
+        padding: 22px 20px 20px; text-align: center; width: min(320px, 92%);
+        animation: overlayIn .3s cubic-bezier(.2,1.4,.4,1);
+      }
+      @keyframes overlayIn { from { transform: scale(.6) translateY(26px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+      .overlay-card h2 {
+        margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; font-weight: 900;
+        font-size: 32px; line-height: 1.2; letter-spacing: .02em; color: var(--ink);
+      }
+      .overlay-stars { font-size: 34px; line-height: 1.25; letter-spacing: .12em; color: #ffb703;
+        text-shadow: 0 2px 0 rgba(90,45,0,.25); min-height: 0; }
+      .overlay-stars .dim { color: var(--card-2); text-shadow: none; }
+      .overlay-card p { margin: 6px 0 14px; font-size: 14px; line-height: 1.65; color: var(--ink-soft); }
+      .overlay-card p b { color: var(--accent-deep); font-size: 16px; }
+      .overlay-btns { display: flex; flex-direction: column; gap: 9px; }
+      .overlay-btns .btn { width: 100%; }
+
+      /* ---------- 按钮 ---------- */
+      .controls { display: flex; gap: 10px; }
+      .btn {
+        flex: 1; min-height: 48px; border: 0; cursor: pointer;
+        border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        transition: transform .1s ease;
+      }
+      .btn svg { width: 19px; height: 19px; flex: none; }
+      .btn:active { transform: scale(.98); }
+      .btn.primary { background: var(--ink); color: var(--bg); }
+      .btn.ghost {
+        background: var(--card); color: var(--ink);
+        border: 1px solid var(--card-2);
+      }
+      .btn[disabled] { opacity: .55; pointer-events: none; }
+      .btn:focus-visible, .mode-tab:focus-visible, .sfx-card:focus-visible, .icon-btn:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 2px;
+      }
+      @media (hover: hover) {
+        .btn.ghost:hover, .icon-btn:hover { background: var(--seg); }
+        .sfx-card:hover { border-color: var(--ink-soft); color: var(--ink); }
+        .sfx-card[aria-pressed="true"]:hover { color: var(--bg); }
+        .mode-tab:hover { color: var(--ink); }
+      }
+
+      /* ---------- 音效 ---------- */
+      .sfx-picker { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+      .sfx-label { flex: none; font-size: 12px; color: var(--ink-soft); }
+      .sfx-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .sfx-card {
+        cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
+        color: var(--ink-soft); background: transparent;
+        border: 1px solid var(--card-2); border-radius: 999px;
+        padding: 10px 2px; text-align: center; white-space: nowrap;
+        transition: background .15s ease, color .15s ease, border-color .15s ease, transform .1s ease;
+      }
+      .sfx-card:active { transform: scale(.96); }
+      .sfx-card[aria-pressed="true"] {
+        background: var(--ink); border-color: var(--ink); color: var(--bg);
+      }
+
+      /* 底部提示保留卡片底，和页面其他卡片一致 */
+      .howto {
+        text-align: center; font-size: 12px; color: var(--ink-soft); line-height: 1.6; margin: 0;
+        background: var(--card); border: 1px solid var(--card-2);
+        border-radius: 16px; padding: 10px 12px;
+      }
+      .howto b { color: var(--ink); }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 16px); z-index: 20;
+        background: var(--ink); color: var(--bg);
+        border-radius: 999px;
+        box-shadow: 0 10px 26px rgba(60, 45, 20, .25);
+        font-size: 14px; font-weight: 600; line-height: 1.45;
+        padding: 10px 18px; opacity: 0; pointer-events: none;
+        transition: opacity .2s ease, transform .2s ease;
+        max-width: 88vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+      @media (max-width: 380px) {
+        .brand-mark { width: 42px; height: 42px; }
+        .stat { padding-left: 10px; }
+        .stat .value { font-size: 17px; }
+        .stat.score .value { font-size: 23px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tile { transition-duration: .05s; }
+        .tile.hint .face, .tile.selected .face { animation: none; }
+        .board-shell.shake-1, .board-shell.shake-2, .board-shell.shake-3 { animation: none; }
+        .confetti, .ring, .line-flash, .beam, .board-flash { display: none; }
+        .tile.special-bomb .face, .tile.special-rocket .face, .tile.special-rainbow .face, .stat.danger .value { animation: none; }
+        .tile.obstacle-hit .obstacle { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="topbar">
+        <span class="brand-mark" role="img" aria-label="蛋挞"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 40 Q21 31 28 38 Q35 30 42 37 Q49 30 56 37 Q63 30 70 38 Q77 31 85 40 L78 82 Q77 88 70 88 L30 88 Q23 88 22 82 Z" fill="#e08a2e"/><path d="M30 52 L34 83 M70 52 L66 83" stroke="#b8641a" stroke-width="3" stroke-linecap="round" opacity=".5"/><ellipse cx="50" cy="38" rx="31" ry="9.5" fill="#ffe9a3"/><ellipse cx="38" cy="36" rx="5" ry="2.6" fill="#d98e32" opacity=".75"/><ellipse cx="57" cy="41" rx="6" ry="3" fill="#d98e32" opacity=".75"/><ellipse cx="67" cy="35" rx="4" ry="2.2" fill="#d98e32" opacity=".75"/><ellipse cx="44" cy="33" rx="7" ry="2.2" fill="#ffffff" opacity=".55"/><circle cx="41.5" cy="67" r="3.4" fill="#4a2c14"/><circle cx="58.5" cy="67" r="3.4" fill="#4a2c14"/><path d="M45 73.5 Q50 78 55 73.5" fill="none" stroke="#4a2c14" stroke-width="3" stroke-linecap="round"/><ellipse cx="33" cy="72.5" rx="4.6" ry="3" fill="#ffb3a0" opacity=".85"/><ellipse cx="67" cy="72.5" rx="4.6" ry="3" fill="#ffb3a0" opacity=".85"/></svg></span>
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="关闭音效" aria-pressed="true">
+          <svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave" d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        </button>
+      </header>
+
+
+      <nav class="mode-tabs" aria-label="游戏模式">
+        <button class="mode-tab" type="button" data-mode="normal" aria-pressed="true">休闲</button>
+        <button class="mode-tab" type="button" data-mode="time" aria-pressed="false">限时 60 秒</button>
+        <button class="mode-tab" type="button" data-mode="level" aria-pressed="false">关卡</button>
+      </nav>
+      <section class="stats" aria-label="游戏数据">
+        <div class="stat score"><div class="label">分数</div><div class="value" id="score">0</div></div>
+        <div class="stat"><div class="label">最高</div><div class="value" id="best">0</div></div>
+        <div class="stat"><div class="label" id="stepsLabel">步数</div><div class="value" id="steps">0</div></div>
+        <div class="stat" id="timeStat"><div class="label" id="timeLabel">时间</div><div class="value" id="time">0:00</div></div>
+      </section>
+
+      <div class="goal">
+        <span id="goalLabel">目标</span>
+        <div class="track"><div class="fill" id="goalFill"></div></div>
+        <b id="goalText">300</b>
+      </div>
+      <div class="goal goal-obstacle" id="obstacleGoal" hidden>
+        <span>障碍</span>
+        <div class="track"><div class="fill obstacle-fill" id="obstacleFill"></div></div>
+        <b id="obstacleText"></b>
+      </div>
+
+      <section class="board-shell" id="boardShell">
+        <div class="board" id="board" aria-label="8 乘 8 消消乐棋盘"></div>
+        <div class="chain-banner" id="chainBanner" aria-hidden="true">
+          <span class="chain-pill"><b id="chainTitle">连锁 ×2</b><small id="chainSub">接着消！</small></span>
+        </div>
+        <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+          <div class="overlay-card">
+            <h2 id="overlayTitle">太棒啦</h2>
+            <div class="overlay-stars" id="overlayStars" aria-hidden="true"></div>
+            <p id="overlayText"></p>
+            <div class="overlay-btns">
+              <button class="btn primary" id="overlayPrimary" type="button">再来一局</button>
+              <button class="btn ghost" id="overlaySecondary" type="button">回休闲</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <div class="controls">
+        <button class="btn primary" id="restartBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg>
+          重开
+        </button>
+        <button class="btn ghost" id="hintBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+          提示
+        </button>
+      </div>
+
+      <section class="sfx-picker" aria-label="音效风格">
+        <span class="sfx-label">音效</span>
+        <div class="sfx-grid">
+          <button class="sfx-card" type="button" data-style="a" aria-pressed="true" aria-label="音效：清脆水滴">水滴</button>
+          <button class="sfx-card" type="button" data-style="b" aria-pressed="false" aria-label="音效：温暖木琴">木琴</button>
+          <button class="sfx-card" type="button" data-style="c" aria-pressed="false" aria-label="音效：街机爽脆">街机</button>
+          <button class="sfx-card" type="button" data-style="d" aria-pressed="false" aria-label="音效：金币叮当">金币</button>
+        </div>
+      </section>
+
+      <p class="howto">四连<b>炸弹</b> · 五连<b>彩虹糖</b> · 十字<b>火箭</b> · 冰锁靠旁消破除</p>
+      <p class="sr-only" role="status" id="live"></p>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+        var ROWS = 8, COLS = 8, TYPES = 6;
+        var NAMES = ["蛋挞", "可乐", "草莓蛋糕", "汉堡", "拉面", "冰淇淋", "彩虹糖"];
+        /* 六种美食各占一个色相：蛋挞金黄 / 可乐红 / 蛋糕粉 / 汉堡绿 / 拉面蓝 / 冰淇淋紫 */
+        var TILE_BG = ["#ffb703", "#e5322d", "#ff6b9d", "#12b886", "#3fa7ff", "#8e6bff",
+          "conic-gradient(#ff5a5a, #ffb703, #ffe45e, #3ddc84, #3fa7ff, #8e6bff, #ff6b9d, #ff5a5a)"];
+        var SPARK = ["#ffb703", "#e5322d", "#ff6b9d", "#12b886", "#3fa7ff", "#8e6bff", "#ff6b9d"];
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var SWAP_MS = reduced ? 60 : 240;
+        var POP_MS = reduced ? 90 : 400;
+        var FALL_MS = reduced ? 70 : 340;
+
+        /* ---------- SVG 美食棋子 ---------- */
+        function cuteFace(x, y, ink, blush) {
+          return '<circle cx="' + (x - 8.5) + '" cy="' + y + '" r="3.4" fill="' + ink + '"/>' +
+            '<circle cx="' + (x + 8.5) + '" cy="' + y + '" r="3.4" fill="' + ink + '"/>' +
+            '<path d="M' + (x - 5) + ' ' + (y + 6.5) + ' Q' + x + ' ' + (y + 11) + ' ' + (x + 5) + ' ' + (y + 6.5) +
+            '" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>' +
+            (blush ?
+              '<ellipse cx="' + (x - 17) + '" cy="' + (y + 5.5) + '" rx="4.6" ry="3" fill="' + blush + '" opacity=".85"/>' +
+              '<ellipse cx="' + (x + 17) + '" cy="' + (y + 5.5) + '" rx="4.6" ry="3" fill="' + blush + '" opacity=".85"/>' : "");
+        }
+        var ICONS = [
+          /* 蛋挞 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M15 40 Q21 31 28 38 Q35 30 42 37 Q49 30 56 37 Q63 30 70 38 Q77 31 85 40 L78 82 Q77 88 70 88 L30 88 Q23 88 22 82 Z" fill="#e08a2e"/>' +
+            '<path d="M30 52 L34 83 M70 52 L66 83" stroke="#b8641a" stroke-width="3" stroke-linecap="round" opacity=".5"/>' +
+            '<ellipse cx="50" cy="38" rx="31" ry="9.5" fill="#ffe9a3"/>' +
+            '<ellipse cx="38" cy="36" rx="5" ry="2.6" fill="#d98e32" opacity=".75"/>' +
+            '<ellipse cx="57" cy="41" rx="6" ry="3" fill="#d98e32" opacity=".75"/>' +
+            '<ellipse cx="67" cy="35" rx="4" ry="2.2" fill="#d98e32" opacity=".75"/>' +
+            '<ellipse cx="44" cy="33" rx="7" ry="2.2" fill="#ffffff" opacity=".55"/>' +
+            cuteFace(50, 67, "#4a2c14", "#ffb3a0") + "</svg>",
+          /* 可乐 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M64 5 L73 8 L60 38 L52 35 Z" fill="#ffffff"/>' +
+            '<path d="M62 14 L71 17 M58.5 24 L67.5 27" stroke="#e5322d" stroke-width="4" stroke-linecap="round"/>' +
+            '<path d="M30 41 L70 41 L65.5 87 Q65 92 59.5 92 L40.5 92 Q35 92 34.5 87 Z" fill="#ffffff"/>' +
+            '<path d="M33 50 L67 50 L63.6 86 Q63.3 89 60 89 L40 89 Q36.7 89 36.4 86 Z" fill="#5b2d16"/>' +
+            '<path d="M33 50 Q38 44.5 44 50 Q50 44.5 56 50 Q62 44.5 67 50 L67 53.5 L33 53.5 Z" fill="#ffe8d6"/>' +
+            '<rect x="27" y="32" width="46" height="9" rx="4.5" fill="#f8f9fa"/>' +
+            '<rect x="45" y="57" width="11" height="11" rx="3" fill="#ffffff" opacity=".28" transform="rotate(18 50 62)"/>' +
+            '<circle cx="42" cy="61" r="2.6" fill="#ffffff" opacity=".8"/>' +
+            '<circle cx="59" cy="58" r="2" fill="#ffffff" opacity=".8"/>' +
+            '<circle cx="62" cy="81" r="2.8" fill="#ffffff" opacity=".8"/>' +
+            '<circle cx="40" cy="82" r="2" fill="#ffffff" opacity=".8"/>' +
+            cuteFace(50, 70, "#ffffff", null) + "</svg>",
+          /* 草莓蛋糕 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M16 80 L84 80 L84 38 L16 60 Z" fill="#fff5e6"/>' +
+            '<rect x="16" y="62" width="68" height="6" fill="#ffb3c6"/>' +
+            '<path d="M22 56.5 L80 41" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>' +
+            '<circle cx="30" cy="57" r="5" fill="#ffffff"/>' +
+            '<circle cx="48" cy="51" r="5.5" fill="#ffffff"/>' +
+            '<circle cx="66" cy="45" r="5" fill="#ffffff"/>' +
+            '<path d="M70 38 Q56 28 58 18 Q60 9 70 10 Q80 9 82 18 Q84 28 70 38 Z" fill="#ff3355"/>' +
+            '<path d="M58 14 Q64 6 70 12 Q76 6 82 14 Q76 16 70 14 Q64 16 58 14 Z" fill="#2fbf71"/>' +
+            '<path d="M70 11 Q71 5 76 4" fill="none" stroke="#2fbf71" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="64" cy="20" r="1.6" fill="#ffffff" opacity=".85"/>' +
+            '<circle cx="76" cy="20" r="1.6" fill="#ffffff" opacity=".85"/>' +
+            '<circle cx="70" cy="27" r="1.6" fill="#ffffff" opacity=".85"/>' +
+            '<circle cx="63" cy="28" r="1.6" fill="#ffffff" opacity=".85"/>' +
+            '<circle cx="77" cy="28" r="1.6" fill="#ffffff" opacity=".85"/>' +
+            cuteFace(50, 71, "#4a2c14", "#ffb3a0") + "</svg>",
+          /* 汉堡 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M18 73 L82 73 Q82 88 66 88 L34 88 Q18 88 18 73 Z" fill="#f2a541"/>' +
+            '<rect x="16" y="63" width="68" height="11" rx="5.5" fill="#7c3f21"/>' +
+            '<path d="M21 53 L79 53 L71 68 L58 60 L45 70 L31 61 Z" fill="#ffd43b"/>' +
+            '<path d="M14 50 Q21 59 28 51 Q35 59 42 51 Q49 59 56 51 Q63 59 70 51 Q77 59 84 51 Q86 55 86 50 L86 45 L14 45 Z" fill="#40c057"/>' +
+            '<path d="M16 48 Q16 15 50 15 Q84 15 84 48 Q84 52 79 52 L21 52 Q16 52 16 48 Z" fill="#f7b955"/>' +
+            '<ellipse cx="31" cy="27" rx="3.4" ry="2" fill="#fff3d6" transform="rotate(-20 31 27)"/>' +
+            '<ellipse cx="50" cy="22" rx="3.4" ry="2" fill="#fff3d6" transform="rotate(10 50 22)"/>' +
+            '<ellipse cx="69" cy="27" rx="3.4" ry="2" fill="#fff3d6" transform="rotate(20 69 27)"/>' +
+            '<ellipse cx="24" cy="38" rx="3.4" ry="2" fill="#fff3d6" transform="rotate(-30 24 38)"/>' +
+            '<ellipse cx="76" cy="38" rx="3.4" ry="2" fill="#fff3d6" transform="rotate(30 76 38)"/>' +
+            cuteFace(50, 36, "#4a2c14", "#ff9d85") + "</svg>",
+          /* 拉面 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M37 30 Q32 20 37 10 M57 30 Q52 20 57 10" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity=".95"/>' +
+            '<path d="M13 47 L87 47 Q85 79 63 87 L37 87 Q15 79 13 47 Z" fill="#ffffff"/>' +
+            '<rect x="37" y="87" width="26" height="6" rx="3" fill="#eaf4ff"/>' +
+            '<path d="M16 56 Q50 64 84 56 L83.5 62 Q50 70 16.5 62 Z" fill="#e5322d"/>' +
+            '<ellipse cx="50" cy="47" rx="37" ry="9.5" fill="#ff9f43"/>' +
+            '<path d="M32 47 Q38 42.5 44 47 Q50 51.5 56 47" fill="none" stroke="#ffe3a3" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<path d="M40 52 Q46 48.5 52 52" fill="none" stroke="#ffe3a3" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<circle cx="29" cy="44" r="7" fill="#ffffff"/>' +
+            '<circle cx="29" cy="44" r="3.4" fill="none" stroke="#ff6b9d" stroke-width="2.4"/>' +
+            '<circle cx="29" cy="44" r="1.3" fill="#ff6b9d"/>' +
+            '<ellipse cx="70" cy="44" rx="9.5" ry="6.8" fill="#ffffff"/>' +
+            '<circle cx="70" cy="44" r="3.8" fill="#ffb703"/>' +
+            '<circle cx="44" cy="41" r="2" fill="#2fbf71"/>' +
+            '<circle cx="58" cy="42" r="2" fill="#2fbf71"/>' +
+            cuteFace(50, 75, "#4a2c14", "#ffb3a0") + "</svg>",
+          /* 冰淇淋 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M33 50 L67 50 L50 93 Z" fill="#e8a558"/>' +
+            '<path d="M39 57 L54 76 M47 54 L60 67 M61 57 L46 76 M53 54 L40 67" stroke="#c97b2d" stroke-width="3" stroke-linecap="round" opacity=".55"/>' +
+            '<circle cx="50" cy="34" r="23" fill="#fff7ea"/>' +
+            '<circle cx="31" cy="49" r="8.5" fill="#fff7ea"/>' +
+            '<circle cx="50" cy="53" r="9.5" fill="#fff7ea"/>' +
+            '<circle cx="69" cy="49" r="8.5" fill="#fff7ea"/>' +
+            '<path d="M35 26 L40 23" stroke="#ff6b9d" stroke-width="3.6" stroke-linecap="round"/>' +
+            '<path d="M62 24 L67 27" stroke="#3fa7ff" stroke-width="3.6" stroke-linecap="round"/>' +
+            '<path d="M29 34 L34 36" stroke="#12b886" stroke-width="3.6" stroke-linecap="round"/>' +
+            '<path d="M38 17 L42 14" stroke="#8e6bff" stroke-width="3.6" stroke-linecap="round"/>' +
+            '<path d="M67 45 L71 48" stroke="#ffb703" stroke-width="3.6" stroke-linecap="round"/>' +
+            '<path d="M50 13 Q52 6 58 4" fill="none" stroke="#2fbf71" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="50" cy="15" r="7.5" fill="#ff3355"/>' +
+            '<circle cx="47" cy="12" r="2.2" fill="#ffffff" opacity=".7"/>' +
+            cuteFace(50, 36, "#4a2c14", "#ffb3a0") + "</svg>",
+          /* 彩虹糖 */
+          '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<circle cx="50" cy="50" r="30" fill="#ffffff" opacity=".92"/>' +
+            '<path d="M50 50 Q62 38 76 44 Q64 52 52 56 Z" fill="#ff5a5a"/>' +
+            '<path d="M50 50 Q64 58 62 74 Q52 64 46 55 Z" fill="#ffb703"/>' +
+            '<path d="M50 50 Q40 64 26 58 Q38 50 47 45 Z" fill="#3fa7ff"/>' +
+            '<path d="M50 50 Q36 42 38 27 Q48 37 54 45 Z" fill="#3ddc84"/>' +
+            '<circle cx="50" cy="50" r="7" fill="#ffffff"/>' +
+            cuteFace(50, 50, "#4a2c14", "#ffb3a0") + "</svg>"
+        ];
+        var BADGES = {
+          bomb: '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M62 22 Q74 8 88 12" fill="none" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M88 4 L92 14 L102 12 L94 19 L100 28 L90 24 L84 33 L83 22 L73 24 L81 17 L74 9 L84 12 Z" fill="#ffb703" transform="translate(-6 0) scale(.92)"/>' +
+            '<rect x="52" y="18" width="20" height="14" rx="4" fill="#5b4a3a" transform="rotate(24 62 25)"/>' +
+            '<circle cx="46" cy="60" r="34" fill="#2e2a33"/>' +
+            '<ellipse cx="33" cy="46" rx="11" ry="7" fill="#ffffff" opacity=".5" transform="rotate(-28 33 46)"/>' +
+            '<circle cx="38" cy="62" r="4" fill="#ffffff"/><circle cx="56" cy="62" r="4" fill="#ffffff"/>' +
+            '<path d="M41 74 Q47 79 53 74" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/></svg>',
+          rocket: '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M50 4 Q72 26 70 56 L30 56 Q28 26 50 4 Z" fill="#f4f7fb"/>' +
+            '<path d="M50 4 Q62 16 67 32 L33 32 Q38 16 50 4 Z" fill="#e5322d"/>' +
+            '<circle cx="50" cy="44" r="9" fill="#3fa7ff"/><circle cx="50" cy="44" r="9" fill="none" stroke="#c9d6e3" stroke-width="3"/>' +
+            '<path d="M31 50 Q14 62 16 80 L32 68 Z" fill="#e5322d"/>' +
+            '<path d="M69 50 Q86 62 84 80 L68 68 Z" fill="#e5322d"/>' +
+            '<path d="M40 58 L60 58 L56 72 L44 72 Z" fill="#ffb703"/>' +
+            '<path d="M44 74 Q50 96 56 74 Q50 80 44 74 Z" fill="#ff8a00"/></svg>'
+        };
+        var SPECIAL_NAMES = { bomb: "炸弹", rocketH: "横扫火箭", rocketV: "竖扫火箭", rainbow: "彩虹糖" };
+        /* 冰层：右上角小圆点是剩余层数；裂开后裂纹变粗变密 */
+        function iceSvg(tile) {
+          var cracked = tile.ice < tile.iceMax;
+          var pips = "";
+          for (var i = 0; i < tile.ice; i++)
+            pips += '<circle cx="' + (86 - i * 13) + '" cy="13" r="5" fill="#ffffff" stroke="#2f8fd6" stroke-width="2.4"/>';
+          var cracks = cracked
+            ? '<path d="M50 48 L34 30 L22 34 M34 30 L36 16 M50 48 L66 32 L80 38 M66 32 L70 18 M50 48 L42 68 L28 78 M42 68 L44 84 M50 48 L64 66 L78 72 M64 66 L62 84 M50 48 L50 30" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<path d="M50 48 L34 30 L22 34 M50 48 L66 32 L80 38 M50 48 L42 68 L28 78 M50 48 L64 66 L78 72" fill="none" stroke="#2f8fd6" stroke-width="1.3" stroke-linecap="round" opacity=".65"/>'
+            : '<path d="M30 26 L42 40 L38 52 M70 22 L60 38 L66 50 M26 74 L40 64" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>';
+          return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M14 78 L38 14 L50 14 L26 78 Z" fill="#ffffff" opacity=".38"/>' +
+            '<circle cx="24" cy="30" r="2.6" fill="#ffffff" opacity=".9"/>' +
+            '<circle cx="76" cy="66" r="2.2" fill="#ffffff" opacity=".9"/>' +
+            '<circle cx="34" cy="84" r="2" fill="#ffffff" opacity=".85"/>' +
+            cracks + pips + "</svg>";
+        }
+        var LOCK_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+          '<path d="M10 10 L90 90 M90 10 L10 90" fill="none" stroke="#3f4756" stroke-width="10" stroke-linecap="round" stroke-dasharray="11 7"/>' +
+          '<path d="M10 10 L90 90 M90 10 L10 90" fill="none" stroke="#aeb8c6" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="11 7" stroke-dashoffset="5"/>' +
+          '<path d="M38 46 L38 36 Q38 24 50 24 Q62 24 62 36 L62 46" fill="none" stroke="#5b6472" stroke-width="7" stroke-linecap="round"/>' +
+          '<rect x="31" y="44" width="38" height="34" rx="8" fill="#f5b301" stroke="#8a5a00" stroke-width="3"/>' +
+          '<circle cx="50" cy="58" r="5.5" fill="#5b3a00"/>' +
+          '<path d="M50 61 L50 70" stroke="#5b3a00" stroke-width="5" stroke-linecap="round"/></svg>';
+
+        /* ---------- 状态 ---------- */
+        var boardEl = document.getElementById("board");
+        var boardShell = document.getElementById("boardShell");
+        var scoreEl = document.getElementById("score");
+        var bestEl = document.getElementById("best");
+        var stepsEl = document.getElementById("steps");
+        var timeEl = document.getElementById("time");
+        var goalFill = document.getElementById("goalFill");
+        var goalText = document.getElementById("goalText");
+        var toastEl = document.getElementById("toast");
+        var liveEl = document.getElementById("live");
+        var chainBanner = document.getElementById("chainBanner");
+        var chainTitle = document.getElementById("chainTitle");
+        var chainSub = document.getElementById("chainSub");
+        var stepsLabel = document.getElementById("stepsLabel");
+        var timeLabel = document.getElementById("timeLabel");
+        var timeStat = document.getElementById("timeStat");
+        var goalLabel = document.getElementById("goalLabel");
+        var obstacleGoalEl = document.getElementById("obstacleGoal");
+        var obstacleFill = document.getElementById("obstacleFill");
+        var obstacleText = document.getElementById("obstacleText");
+        var overlayEl = document.getElementById("overlay");
+        var overlayTitle = document.getElementById("overlayTitle");
+        var overlayStars = document.getElementById("overlayStars");
+        var overlayText = document.getElementById("overlayText");
+        var overlayPrimary = document.getElementById("overlayPrimary");
+
+        var grid = [], nextId = 1;
+        var score = 0, best = 0, steps = 0, maxChain = 0, milestone = 300;
+        var busy = false, selected = null;
+        var startedAt = null, elapsedBefore = 0, timerId = null;
+        /* 模式：normal 休闲 / time 限时60秒 / level 目标关卡 */
+        var mode = "normal", gameOver = false;
+        var timeLeft = 60, deadline = null;
+        var level = 1, targetType = 0, targetCount = 24, collected = 0, movesLeft = 30;
+        var iceTotal = 0, iceCleared = 0, lockTotal = 0, lockCleared = 0;
+        var totalCleared = 0, lastSwapCells = [];
+        var overlayAction = null;
+        var toastTimer = null;
+
+        function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+        function randType() { return Math.floor(Math.random() * TYPES); }
+        function inBoard(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+
+        /* ---------- 音效：四种风格，全部 Web Audio 合成，无外部文件 ----------
+           A 清脆水滴（开心消消乐/糖果传奇式木琴叮咚）
+           B 温暖木琴（马林巴式木条敲击，低音圆润不刺耳）
+           C 街机爽脆（街机电子 blip + 打击底鼓）
+           D 金币叮当（金币收集的金属泛音 + 闪亮尾音） */
+        var audioCtx = null, masterGain = null, noiseBuf = null, soundOn = true;
+        var sfxStyle = "a";
+        var SFX_NAMES = { a: "清脆水滴", b: "温暖木琴", c: "街机爽脆", d: "金币叮当" };
+        var liveNodes = [];
+        function ensureAudio() {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            var comp = audioCtx.createDynamicsCompressor();
+            comp.threshold.value = -20; comp.ratio.value = 8;
+            comp.connect(audioCtx.destination);
+            /* 低通削掉刺耳高频，整体圆润耐听 */
+            var soft = audioCtx.createBiquadFilter();
+            soft.type = "lowpass"; soft.frequency.value = 3400; soft.Q.value = 0.4;
+            soft.connect(comp);
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.72;
+            masterGain.connect(soft);
+            noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+            var data = noiseBuf.getChannelData(0);
+            for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+        }
+        function track(node) {
+          liveNodes.push(node);
+          node.onended = function () {
+            var k = liveNodes.indexOf(node);
+            if (k >= 0) liveNodes.splice(k, 1);
+          };
+        }
+        function stopAllSfx() {
+          liveNodes.slice().forEach(function (n) { try { n.stop(); } catch (e) { /* 已停 */ } });
+          liveNodes = [];
+        }
+        /* tone({f, fMid, f2, d, type, v, at, a}) fMid 给果冻式的音高回弹 */
+        function tone(o) {
+          if (!soundOn) return;
+          try {
+            ensureAudio();
+            var t = audioCtx.currentTime + (o.at || 0);
+            var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+            osc.type = o.type || "sine";
+            osc.frequency.setValueAtTime(Math.max(30, o.f), t);
+            if (o.fMid) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.fMid), t + o.d * 0.38);
+              osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.f2 || o.f), t + o.d);
+            } else if (o.f2) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.f2), t + o.d);
+            }
+            if (o.a) {
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.exponentialRampToValueAtTime(o.v, t + o.a);
+            } else {
+              g.gain.setValueAtTime(o.v, t);
+            }
+            g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
+            osc.connect(g); g.connect(masterGain);
+            track(osc);
+            osc.start(t); osc.stop(t + o.d + 0.05);
+          } catch (e) { /* 没声音也不影响玩 */ }
+        }
+        /* noise({d, v, at, f, f2, kind, q}) kind 是滤波器类型 */
+        function noise(o) {
+          if (!soundOn) return;
+          try {
+            ensureAudio();
+            var t = audioCtx.currentTime + (o.at || 0);
+            var src = audioCtx.createBufferSource();
+            src.buffer = noiseBuf; src.loop = true;
+            var flt = audioCtx.createBiquadFilter();
+            flt.type = o.kind || "bandpass";
+            flt.frequency.setValueAtTime(o.f || 1200, t);
+            if (o.f2) flt.frequency.exponentialRampToValueAtTime(o.f2, t + o.d);
+            flt.Q.value = o.q || 0.9;
+            var g = audioCtx.createGain();
+            g.gain.setValueAtTime(o.v, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
+            src.connect(flt); flt.connect(g); g.connect(masterGain);
+            track(src);
+            src.start(t); src.stop(t + o.d + 0.05);
+          } catch (e) { /* 没声音也不影响玩 */ }
+        }
+        function buzz(pattern) {
+          try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* 不支持震动就算啦 */ }
+        }
+        /* 五声音阶，基准整体降约一个八度，连锁升调封顶不刺耳 */
+        var PENTA = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 739.99, 783.99];
+        function penta(chain, shift) {
+          return PENTA[Math.min(Math.max(chain - 1, 0) + (shift || 0), PENTA.length - 1)];
+        }
+        /* 小乐器：基频封顶、高频泛音压低缩短，避免尖锐 */
+        function marimba(f, at, v) {
+          f = Math.min(f, 1175);
+          tone({ f: f, d: 0.2, type: "triangle", v: v, at: at });
+          tone({ f: f * 3, d: 0.05, type: "sine", v: v * 0.12, at: at });
+        }
+        function drop(f, at, v) {
+          f = Math.min(f, 1047);
+          tone({ f: f * 0.75, f2: f * 1.35, d: 0.1, type: "sine", v: v, at: at });
+        }
+        /* 木琴/马林巴木条：基频为主 + 低八度木腔共鸣 + 极弱的四倍泛音，
+           槌头敲击声用低通噪声轻轻带过；基频封顶 880Hz，整体偏低、圆润不刺耳 */
+        function woodBar(f, at, v, d) {
+          f = Math.min(f, 880);
+          d = d || 0.42;
+          tone({ f: f, d: d, type: "sine", v: v, at: at, a: 0.004 });
+          tone({ f: f, d: d * 0.55, type: "triangle", v: v * 0.5, at: at, a: 0.003 });
+          tone({ f: f / 2, d: d * 0.8, type: "sine", v: v * 0.38, at: at, a: 0.006 });
+          tone({ f: f * 4, d: 0.055, type: "sine", v: v * 0.07, at: at });
+          noise({ d: 0.03, v: v * 0.22, at: at, f: 850, kind: "lowpass" });
+        }
+        function coin(f, at, v, d) {
+          f = Math.min(f, 1047);
+          d = d || 0.34;
+          tone({ f: f, d: d, type: "sine", v: v, at: at });
+          tone({ f: f * 2.76, d: d * 0.45, type: "sine", v: v * 0.25, at: at });
+          tone({ f: f * 4.2, d: d * 0.22, type: "sine", v: v * 0.07, at: at });
+        }
+        function punch(at, v) {
+          tone({ f: 240, f2: 64, d: 0.12, type: "sine", v: v, at: at });
+        }
+
+        /* ----- A 清脆水滴（降调圆润版） ----- */
+        function sfxA(name, chain, at) {
+          var base = penta(chain);
+          if (name === "pick") { drop(523, at, 0.12); marimba(784, at + 0.035, 0.045); }
+          else if (name === "swap") {
+            noise({ d: 0.16, v: 0.035, at: at, f: 450, f2: 1150, kind: "bandpass", q: 1.2 });
+            tone({ f: 330, f2: 494, d: 0.14, type: "sine", v: 0.065, at: at });
+          } else if (name === "back") { marimba(220, at, 0.1); marimba(165, at + 0.11, 0.1); }
+          else if (name === "pop") {
+            drop(base * 1.25, at, 0.15);
+            noise({ d: 0.05, v: 0.025, at: at, f: 1800, kind: "highpass" });
+            marimba(base, at + 0.02, 0.13);
+            marimba(base * 1.5, at + 0.085, 0.11);
+            marimba(base * 2, at + 0.15, 0.09);
+            if (chain >= 2) marimba(base * 2.25, at + 0.215, 0.08);
+            if (chain >= 3) drop(base * 2.4, at + 0.28, 0.09);
+            if (chain >= 4) { marimba(base * 2.6, at + 0.34, 0.07); marimba(base * 3, at + 0.41, 0.06); }
+          } else if (name === "big") {
+            [392, 494, 587, 784, 880].forEach(function (f, i) { marimba(f, at + i * 0.055, 0.11); });
+            drop(1047, at + 0.29, 0.1);
+          } else if (name === "cheer") {
+            [330, 392, 494, 587, 784, 880, 1047].forEach(function (f, i) { marimba(f, at + i * 0.085, 0.11); });
+            noise({ d: 0.4, v: 0.015, at: at + 0.2, f: 3200, kind: "highpass" });
+          }
+        }
+        /* ----- B 温暖木琴（低音木条敲击，连锁逐层升调） ----- */
+        function sfxB(name, chain, at) {
+          /* 基准压低到五声音阶的 0.75 倍，连锁越深沿音阶往上走，封顶不刺耳 */
+          var n1 = penta(chain) * 0.75, n2 = penta(chain, 1) * 0.75,
+              n3 = penta(chain, 2) * 0.75, n4 = penta(chain, 3) * 0.75;
+          if (name === "pick") {
+            woodBar(392, at, 0.13, 0.34);
+            woodBar(523, at + 0.06, 0.09, 0.36);
+          } else if (name === "swap") {
+            woodBar(262, at, 0.11, 0.3);
+            woodBar(392, at + 0.09, 0.12, 0.36);
+            noise({ d: 0.14, v: 0.014, at: at, f: 500, f2: 900, kind: "lowpass" });
+          } else if (name === "back") {
+            woodBar(220, at, 0.12, 0.34);
+            woodBar(175, at + 0.14, 0.11, 0.42);
+          } else if (name === "pop") {
+            woodBar(n1 / 2, at, 0.07, 0.4);
+            woodBar(n1, at, 0.16);
+            woodBar(n2, at + 0.075, 0.14);
+            woodBar(n3, at + 0.15, 0.12);
+            if (chain >= 2) woodBar(n4, at + 0.225, 0.11);
+            if (chain >= 3) woodBar(n3 * 2, at + 0.3, 0.09, 0.5);
+            if (chain >= 4) { woodBar(n4 * 2, at + 0.375, 0.08, 0.55); woodBar(n2 * 2, at + 0.45, 0.07, 0.6); }
+          } else if (name === "big") {
+            [262, 330, 392, 523, 659].forEach(function (f, i) { woodBar(f, at + i * 0.07, 0.13, 0.5); });
+            woodBar(392, at + 0.38, 0.08, 0.7);
+            woodBar(523, at + 0.38, 0.08, 0.7);
+          } else if (name === "cheer") {
+            [262, 294, 330, 392, 440, 523, 587, 659].forEach(function (f, i) {
+              woodBar(f, at + i * 0.1, 0.12, 0.55);
+            });
+            woodBar(392, at + 0.85, 0.09, 0.9);
+            woodBar(523, at + 0.85, 0.09, 0.9);
+            woodBar(659, at + 0.85, 0.07, 0.9);
+          }
+        }
+        /* ----- C 街机爽脆（三角波柔化版） ----- */
+        function sfxC(name, chain, at) {
+          var base = penta(chain, 1);
+          if (name === "pick") {
+            tone({ f: 587, f2: 880, d: 0.06, type: "triangle", v: 0.055, at: at });
+            tone({ f: 880, d: 0.07, type: "triangle", v: 0.04, at: at + 0.05 });
+          } else if (name === "swap") {
+            tone({ f: 220, f2: 587, d: 0.12, type: "triangle", v: 0.045, at: at });
+            noise({ d: 0.1, v: 0.035, at: at, f: 900, f2: 1900, kind: "bandpass", q: 1.1 });
+          } else if (name === "back") {
+            tone({ f: 165, f2: 117, d: 0.12, type: "triangle", v: 0.065, at: at });
+            tone({ f: 131, f2: 98, d: 0.15, type: "triangle", v: 0.065, at: at + 0.13 });
+          } else if (name === "pop") {
+            punch(at, 0.14);
+            noise({ d: 0.09, v: 0.07, at: at, f: 1200, f2: 550, kind: "bandpass", q: 0.8 });
+            [1, 1.25, 1.5, 2].forEach(function (m, i) {
+              tone({ f: Math.min(base * m, 1175), d: 0.1, type: "triangle", v: 0.055, at: at + 0.02 + i * 0.045 });
+            });
+            if (chain >= 2) [2.25, 2.5].forEach(function (m, i) {
+              tone({ f: Math.min(base * m, 1175), d: 0.11, type: "triangle", v: 0.05, at: at + 0.2 + i * 0.045 });
+            });
+            if (chain >= 3) punch(at + 0.3, 0.09);
+            if (chain >= 4) [2.75, 3, 3.25].forEach(function (m, i) {
+              tone({ f: Math.min(base * m, 1175), d: 0.12, type: "triangle", v: 0.045, at: at + 0.32 + i * 0.045 });
+            });
+          } else if (name === "big") {
+            punch(at, 0.12);
+            [330, 392, 494, 587, 659, 784, 880].forEach(function (f, i) {
+              tone({ f: f, d: 0.12, type: "triangle", v: 0.055, at: at + i * 0.045 });
+            });
+            noise({ d: 0.24, v: 0.03, at: at + 0.1, f: 2800, kind: "highpass" });
+          } else if (name === "cheer") {
+            [[330, 0], [330, 0.12], [392, 0.24], [494, 0.36], [659, 0.52], [494, 0.68], [659, 0.8], [784, 0.96]]
+              .forEach(function (n) {
+                tone({ f: n[0], d: 0.16, type: "triangle", v: 0.055, at: at + n[1] });
+                tone({ f: n[0] / 2, d: 0.16, type: "triangle", v: 0.06, at: at + n[1] });
+              });
+          }
+        }
+        /* ----- D 金币叮当（降调柔和版） ----- */
+        function sfxD(name, chain, at) {
+          var base = penta(chain, 1);
+          if (name === "pick") coin(880, at, 0.1, 0.32);
+          else if (name === "swap") { coin(659, at, 0.075, 0.24); coin(880, at + 0.07, 0.085, 0.28); }
+          else if (name === "back") {
+            tone({ f: 196, d: 0.16, type: "triangle", v: 0.09, at: at });
+            tone({ f: 294, d: 0.1, type: "sine", v: 0.04, at: at });
+            noise({ d: 0.08, v: 0.04, at: at, f: 500, kind: "lowpass" });
+            tone({ f: 165, d: 0.2, type: "triangle", v: 0.09, at: at + 0.14 });
+          } else if (name === "pop") {
+            coin(base, at, 0.11);
+            coin(base * 1.25, at + 0.065, 0.095);
+            coin(base * 1.5, at + 0.13, 0.085);
+            tone({ f: Math.min(base * 2, 1047), d: 0.36, type: "sine", v: 0.022, at: at + 0.16 });
+            if (chain >= 2) coin(base * 1.8, at + 0.2, 0.08);
+            if (chain >= 3) { coin(base * 2.1, at + 0.27, 0.07); coin(base * 2.35, at + 0.34, 0.06); }
+            if (chain >= 4) coin(base * 2.6, at + 0.42, 0.055, 0.45);
+          } else if (name === "big") {
+            [523, 587, 659, 784, 880, 988].forEach(function (f, i) {
+              coin(f, at + i * 0.05, 0.08, 0.4);
+            });
+            tone({ f: 1319, d: 0.4, type: "sine", v: 0.018, at: at + 0.32 });
+          } else if (name === "cheer") {
+            [392, 494, 587, 659, 784, 880, 988, 1047].forEach(function (f, i) {
+              coin(f, at + i * 0.07, 0.08, 0.45);
+            });
+            coin(880, at + 0.6, 0.1, 0.7);
+          }
+        }
+        function sfx(name, chain, at) {
+          chain = chain || 1; at = at || 0;
+          if (name === "boom") {
+            punch(at, 0.24);
+            tone({ f: 190, f2: 42, d: 0.5, type: "sine", v: 0.2, at: at });
+            noise({ d: 0.45, v: 0.15, at: at, f: 950, f2: 130, kind: "lowpass" });
+            noise({ d: 0.18, v: 0.06, at: at, f: 1600, f2: 500, kind: "bandpass", q: 0.7 });
+            return;
+          }
+          if (name === "rocket") {
+            noise({ d: 0.38, v: 0.09, at: at, f: 480, f2: 2600, kind: "bandpass", q: 1.4 });
+            tone({ f: 300, f2: 940, d: 0.34, type: "triangle", v: 0.045, at: at });
+            punch(at + 0.3, 0.1);
+            return;
+          }
+          if (name === "rainbow") {
+            [523, 659, 784, 988, 1047].forEach(function (f, i) { marimba(f, at + i * 0.06, 0.11); });
+            noise({ d: 0.5, v: 0.03, at: at + 0.1, f: 3000, kind: "highpass" });
+            return;
+          }
+          if (name === "crack") {
+            noise({ d: 0.14, v: 0.07, at: at, f: 2400, f2: 900, kind: "bandpass", q: 1.1 });
+            tone({ f: 880, f2: 520, d: 0.12, type: "triangle", v: 0.05, at: at });
+            return;
+          }
+          if (name === "unlock") {
+            noise({ d: 0.07, v: 0.06, at: at, f: 1500, kind: "bandpass", q: 1.4 });
+            marimba(659, at + 0.05, 0.1);
+            marimba(988, at + 0.14, 0.09);
+            return;
+          }
+          if (sfxStyle === "b") sfxB(name, chain, at);
+          else if (sfxStyle === "c") sfxC(name, chain, at);
+          else if (sfxStyle === "d") sfxD(name, chain, at);
+          else sfxA(name, chain, at);
+        }
+        /* 试听示范：交换 → 一消 → 二连锁 → 三连锁 → 大奖励 */
+        function previewSfx() {
+          stopAllSfx();
+          sfx("swap", 1, 0);
+          sfx("pop", 1, 0.3);
+          sfx("pop", 2, 0.78);
+          sfx("pop", 3, 1.26);
+          sfx("big", 1, 1.95);
+        }
+
+        /* ---------- 棋盘生成与匹配 ---------- */
+        function typeGrid() {
+          return grid.map(function (row) { return row.map(function (t) { return t ? t.type : -1; }); });
+        }
+        function findMatches(types) {
+          var hit = {}, runs = [], details = [];
+          var r, c, len, t;
+          for (r = 0; r < ROWS; r++) {
+            c = 0;
+            while (c < COLS) {
+              t = types[r][c]; len = 1;
+              while (c + len < COLS && types[r][c + len] === t && t >= 0 && t < TYPES) len++;
+              if (t >= 0 && t < TYPES && len >= 3) {
+                runs.push(len);
+                details.push({ len: len, dir: "h", r: r, c: c, type: t });
+                for (var i = 0; i < len; i++) hit[r + "," + (c + i)] = true;
+              }
+              c += len;
+            }
+          }
+          for (c = 0; c < COLS; c++) {
+            r = 0;
+            while (r < ROWS) {
+              t = types[r][c]; len = 1;
+              while (r + len < ROWS && types[r + len][c] === t && t >= 0 && t < TYPES) len++;
+              if (t >= 0 && t < TYPES && len >= 3) {
+                runs.push(len);
+                details.push({ len: len, dir: "v", r: r, c: c, type: t });
+                for (var j = 0; j < len; j++) hit[(r + j) + "," + c] = true;
+              }
+              r += len;
+            }
+          }
+          return { cells: Object.keys(hit).map(function (k) {
+            var p = k.split(","); return { r: +p[0], c: +p[1] };
+          }), runs: runs, details: details };
+        }
+        function isBlocked(tile) { return !!tile && (tile.ice > 0 || tile.lock); }
+        function blockedGrid() {
+          return grid.map(function (row) { return row.map(function (t) { return isBlocked(t); }); });
+        }
+        function findMove(types, blocked) {
+          var dirs = [[0, 1], [1, 0]];
+          for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+            for (var d = 0; d < 2; d++) {
+              var r2 = r + dirs[d][0], c2 = c + dirs[d][1];
+              if (!inBoard(r2, c2)) continue;
+              if (blocked && (blocked[r][c] || blocked[r2][c2])) continue;
+              if (types[r][c] >= TYPES || types[r2][c2] >= TYPES) continue;
+              var tmp = types[r][c]; types[r][c] = types[r2][c2]; types[r2][c2] = tmp;
+              var ok = findMatches(types).cells.length > 0;
+              tmp = types[r][c]; types[r][c] = types[r2][c2]; types[r2][c2] = tmp;
+              if (ok) return [{ r: r, c: c }, { r: r2, c: c2 }];
+            }
+          }
+          return null;
+        }
+        function hasMove() {
+          for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++)
+            if (grid[r][c] && grid[r][c].special && !isBlocked(grid[r][c])) return true;
+          return !!findMove(typeGrid(), blockedGrid());
+        }
+        function freshTypes() {
+          var types;
+          do {
+            types = [];
+            for (var r = 0; r < ROWS; r++) {
+              types.push([]);
+              for (var c = 0; c < COLS; c++) {
+                var t;
+                do { t = randType(); } while (
+                  (c >= 2 && types[r][c - 1] === t && types[r][c - 2] === t) ||
+                  (r >= 2 && types[r - 1][c] === t && types[r - 2][c] === t));
+                types[r].push(t);
+              }
+            }
+          } while (!findMove(types));
+          return types;
+        }
+
+        /* ---------- 棋子 DOM ---------- */
+        function makeTile(type, r, c) {
+          var el = document.createElement("button");
+          el.type = "button";
+          el.className = "tile";
+          var face = document.createElement("span");
+          face.className = "face";
+          var badge = document.createElement("span");
+          badge.className = "badge";
+          badge.setAttribute("aria-hidden", "true");
+          var obstacle = document.createElement("span");
+          obstacle.className = "obstacle";
+          obstacle.setAttribute("aria-hidden", "true");
+          el.appendChild(face);
+          el.appendChild(badge);
+          el.appendChild(obstacle);
+          var tile = { id: nextId++, type: type, r: r, c: c, el: el, face: face, badge: badge,
+            obstacle: obstacle, special: null, ice: 0, iceMax: 0, lock: false };
+          el.dataset.id = tile.id;
+          boardEl.appendChild(el);
+          place(tile, r, c, true);
+          refreshTile(tile);
+          return tile;
+        }
+        function refreshTile(tile) {
+          tile.face.style.background = TILE_BG[tile.type];
+          tile.face.innerHTML = ICONS[tile.type];
+          var sp = tile.special;
+          tile.el.classList.toggle("has-special", !!sp && sp !== "rainbow");
+          tile.el.classList.toggle("special-bomb", sp === "bomb");
+          tile.el.classList.toggle("special-rocket", sp === "rocketH" || sp === "rocketV");
+          tile.el.classList.toggle("special-rainbow", sp === "rainbow");
+          tile.badge.innerHTML = sp === "bomb" ? BADGES.bomb :
+            (sp === "rocketH" || sp === "rocketV") ? BADGES.rocket : "";
+          tile.badge.style.transform = sp === "rocketH" ? "rotate(90deg)" : "";
+          refreshObstacle(tile);
+          label(tile);
+        }
+        function refreshObstacle(tile) {
+          tile.el.classList.toggle("has-ice", tile.ice > 0);
+          tile.el.classList.toggle("ice-2", tile.ice >= 2);
+          tile.el.classList.toggle("has-lock", !!tile.lock);
+          tile.obstacle.innerHTML = tile.ice > 0 ? iceSvg(tile) : tile.lock ? LOCK_SVG : "";
+        }
+        function label(tile) {
+          var name = tile.special === "rainbow" ? "彩虹糖，和任意美食交换清全屏同色" :
+            tile.special ? SPECIAL_NAMES[tile.special] + "（" + NAMES[tile.type] + "），点一下引爆" :
+            NAMES[tile.type];
+          if (tile.ice > 0)
+            name += "，被" + (tile.ice >= 2 ? "两层" : "") + "冰冻住不能交换，在相邻位置消除" +
+              (tile.ice >= 2 ? "两次" : "") + "解冻";
+          else if (tile.lock)
+            name += "，被锁链锁住不能交换，消除它或在相邻位置消除解锁";
+          tile.el.setAttribute("aria-label",
+            name + "，第" + (tile.r + 1) + "行第" + (tile.c + 1) + "列");
+        }
+        function place(tile, r, c, instant) {
+          if (instant) tile.el.style.transition = "none";
+          tile.el.style.transform = "translate(" + c * 100 + "%, " + r * 100 + "%)";
+          if (instant) {
+            void tile.el.offsetWidth;
+            tile.el.style.transition = "";
+          }
+        }
+        function sync(tile) { place(tile, tile.r, tile.c, false); label(tile); }
+
+        /* 障碍落点：避开四角、先尽量互不相邻，保证开局至少有一步可走 */
+        function pickObstacleSpots(cfg) {
+          var total = cfg.ice + cfg.lock;
+          if (!total) return [];
+          var pool = [];
+          for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+            if ((r === 0 || r === ROWS - 1) && (c === 0 || c === COLS - 1)) continue;
+            pool.push({ r: r, c: c });
+          }
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          var spots = [];
+          pool.forEach(function (pos) {
+            if (spots.length >= total) return;
+            var apart = spots.every(function (sp) {
+              return Math.abs(sp.r - pos.r) + Math.abs(sp.c - pos.c) > 1;
+            });
+            if (apart) spots.push(pos);
+          });
+          pool.forEach(function (pos) {
+            if (spots.length >= total) return;
+            if (!spots.some(function (sp) { return sp.r === pos.r && sp.c === pos.c; })) spots.push(pos);
+          });
+          return spots.map(function (pos, k) {
+            return k < cfg.ice
+              ? { r: pos.r, c: pos.c, kind: "ice", layers: k < cfg.ice2 ? 2 : 1 }
+              : { r: pos.r, c: pos.c, kind: "lock", layers: 0 };
+          });
+        }
+        function buildBoard() {
+          boardEl.innerHTML = "";
+          grid = [];
+          var cfg = mode === "level" ? levelConfig(level) : { ice: 0, lock: 0, ice2: 0 };
+          iceTotal = cfg.ice; lockTotal = cfg.lock;
+          iceCleared = 0; lockCleared = 0;
+          var types = null, spots = [];
+          for (var attempt = 0; attempt < 90; attempt++) {
+            types = freshTypes();
+            spots = pickObstacleSpots(cfg);
+            if (!spots.length) break;
+            var blocked = [];
+            for (var br = 0; br < ROWS; br++) {
+              blocked.push([]);
+              for (var bc = 0; bc < COLS; bc++) blocked[br].push(false);
+            }
+            spots.forEach(function (sp) { blocked[sp.r][sp.c] = true; });
+            if (findMove(types, blocked)) break;
+          }
+          for (var r = 0; r < ROWS; r++) {
+            grid.push([]);
+            for (var c = 0; c < COLS; c++) grid[r].push(makeTile(types[r][c], r, c));
+          }
+          spots.forEach(function (sp) {
+            var tile = grid[sp.r][sp.c];
+            if (sp.kind === "ice") { tile.ice = sp.layers; tile.iceMax = sp.layers; }
+            else tile.lock = true;
+            refreshTile(tile);
+          });
+        }
+
+        /* ---------- 界面更新 ---------- */
+        function fmtTime(sec) {
+          var m = Math.floor(sec / 60), s = sec % 60;
+          return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+        /* 关卡递进：第2关起冰冻、第3关起锁链、第4关起双层冰，之后数量慢慢涨 */
+        function levelConfig(n) {
+          var ice = 0, lock = 0, ice2 = 0;
+          if (n === 2) { ice = 4; }
+          else if (n === 3) { ice = 5; lock = 3; }
+          else if (n === 4) { ice = 6; lock = 4; ice2 = 2; }
+          else if (n >= 5) {
+            ice = Math.min(7 + (n - 5), 10);
+            lock = Math.min(5 + (n - 5), 7);
+            ice2 = Math.min(3 + (n - 5), 6);
+          }
+          return {
+            targetType: (n - 1) % TYPES,
+            targetCount: Math.min(24 + (n - 1) * 6, 60),
+            ice: ice, lock: lock, ice2: ice2,
+            moves: Math.max(31 - Math.floor((n - 1) / 2), 26) + Math.ceil((ice + lock) / 4)
+          };
+        }
+        function obstaclesDone() {
+          return iceCleared >= iceTotal && lockCleared >= lockTotal;
+        }
+        function currentTimeLeft() {
+          if (deadline) return Math.max(0, (deadline - Date.now()) / 1000);
+          return timeLeft;
+        }
+        function renderStats(bumpScore) {
+          scoreEl.textContent = score;
+          bestEl.textContent = best;
+          stepsLabel.textContent = mode === "level" ? "剩余步" : "步数";
+          stepsEl.textContent = mode === "level" ? Math.max(0, movesLeft) : steps;
+          timeLabel.textContent = mode === "time" ? "剩余" : "时间";
+          goalFill.className = "fill" + (mode === "time" ? " time-fill" : mode === "level" ? " level-fill" : "");
+          if (mode === "time") {
+            var left = currentTimeLeft();
+            goalLabel.textContent = "剩余时间";
+            goalFill.style.width = Math.min(100, left / 60 * 100) + "%";
+            goalText.textContent = Math.ceil(left) + " 秒";
+          } else if (mode === "level") {
+            goalLabel.textContent = "第 " + level + " 关 · 收集" + NAMES[targetType];
+            goalFill.style.width = Math.min(100, collected / targetCount * 100) + "%";
+            goalText.textContent = Math.min(collected, targetCount) + " / " + targetCount;
+          } else {
+            var prev = milestone - 300;
+            goalLabel.textContent = "目标";
+            goalFill.style.width = Math.min(100, Math.max(0, (score - prev) / 3)) + "%";
+            goalText.textContent = milestone;
+          }
+          var obsTotal = iceTotal + lockTotal;
+          obstacleGoalEl.hidden = !(mode === "level" && obsTotal > 0);
+          if (!obstacleGoalEl.hidden) {
+            obstacleFill.style.width =
+              Math.min(100, (iceCleared + lockCleared) / obsTotal * 100) + "%";
+            var parts = [];
+            if (iceTotal) parts.push("冰冻 " + iceCleared + "/" + iceTotal);
+            if (lockTotal) parts.push("锁链 " + lockCleared + "/" + lockTotal);
+            obstacleText.textContent = parts.join(" · ");
+          }
+          if (bumpScore) {
+            scoreEl.classList.remove("bump"); void scoreEl.offsetWidth;
+            scoreEl.classList.add("bump");
+          }
+          tickTime();
+        }
+        function tickTime() {
+          if (mode === "time") {
+            var left = currentTimeLeft();
+            timeEl.textContent = fmtTime(Math.ceil(left));
+            timeStat.classList.toggle("danger", !!startedAt && !gameOver && left <= 10.5);
+            if (startedAt && !gameOver) {
+              goalFill.style.width = Math.min(100, left / 60 * 100) + "%";
+              goalText.textContent = Math.ceil(left) + " 秒";
+              if (left <= 0 && !busy) finishTurn();
+            }
+          } else {
+            timeStat.classList.remove("danger");
+            var sec = elapsedBefore + (startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0);
+            timeEl.textContent = fmtTime(sec);
+          }
+        }
+        function startTimer() {
+          if (startedAt) return;
+          startedAt = Date.now();
+          if (mode === "time") deadline = Date.now() + timeLeft * 1000;
+          tickTime();
+        }
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+        }
+        /* 中文连锁横幅：连锁越深，颜色越热闹、字越大 */
+        function showChainBanner(title, subText, level) {
+          chainTitle.textContent = title;
+          chainSub.textContent = subText;
+          /* 字越长略缩一点，保证大字不冲出棋盘 */
+          var glyphs = title.replace(/\s/g, "").length;
+          chainTitle.style.setProperty("--chain-scale", glyphs >= 6 ? "0.8" : glyphs === 5 ? "0.9" : "1");
+          chainBanner.dataset.level = Math.min(Math.max(level, 2), 5);
+          chainBanner.classList.remove("show"); void chainBanner.offsetWidth;
+          chainBanner.classList.add("show");
+        }
+        function shakeBoard(level) {
+          if (reduced || level < 1) return;
+          var cls = "shake-" + Math.min(level, 3);
+          boardShell.classList.remove("shake-1", "shake-2", "shake-3");
+          void boardShell.offsetWidth;
+          boardShell.classList.add(cls);
+          setTimeout(function () { boardShell.classList.remove(cls); }, 600);
+        }
+        function scorePop(r, c, text, big, cls) {
+          var el = document.createElement("div");
+          el.className = "score-pop" + (cls ? " " + cls : "");
+          el.textContent = text;
+          if (big) el.style.fontSize = "clamp(25px, 7vw, 32px)";
+          el.style.left = ((c + 0.5) / COLS * 100) + "%";
+          el.style.top = ((r + 0.5) / ROWS * 100) + "%";
+          boardEl.appendChild(el);
+          setTimeout(function () { el.remove(); }, 1080);
+        }
+        function sparks(r, c, type, chain) {
+          if (reduced) return;
+          var count = Math.min(9 + chain * 3, 21);
+          for (var i = 0; i < count; i++) {
+            var s = document.createElement("span");
+            s.className = "spark";
+            var ang = (i / count) * Math.PI * 2 + Math.random() * 0.7;
+            var dist = 34 + Math.random() * 44 + chain * 7;
+            var size = 5 + Math.random() * 7;
+            s.style.width = size + "px";
+            s.style.height = (i % 3 === 0 ? size * 0.45 : size) + "px";
+            if (i % 4 === 1) s.style.borderRadius = "2px";
+            s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+            s.style.setProperty("--dy", (Math.sin(ang) * dist - 14) + "px");
+            s.style.setProperty("--rot", (180 + Math.random() * 360) + "deg");
+            s.style.background = i % 5 === 4 ? "#ffffff" : SPARK[type];
+            s.style.left = "calc(" + ((c + 0.5) / COLS * 100) + "% - " + size / 2 + "px)";
+            s.style.top = "calc(" + ((r + 0.5) / ROWS * 100) + "% - " + size / 2 + "px)";
+            boardEl.appendChild(s);
+            (function (node) { setTimeout(function () { node.remove(); }, 680); })(s);
+          }
+          /* 冲击波圆环 */
+          var ring = document.createElement("span");
+          ring.className = "ring";
+          var cell = boardEl.clientWidth / COLS;
+          ring.style.width = ring.style.height = (cell * (1.1 + chain * 0.22)) + "px";
+          ring.style.borderColor = SPARK[type];
+          ring.style.left = ((c + 0.5) / COLS * 100) + "%";
+          ring.style.top = ((r + 0.5) / ROWS * 100) + "%";
+          boardEl.appendChild(ring);
+          setTimeout(function () { ring.remove(); }, 540);
+        }
+        function lineFlash(detail) {
+          if (reduced) return;
+          var el = document.createElement("div");
+          el.className = "line-flash" + (detail.dir === "v" ? " v" : "");
+          if (detail.dir === "h") {
+            el.style.left = (detail.c / COLS * 100) + "%";
+            el.style.width = (detail.len / COLS * 100) + "%";
+            el.style.top = "calc(" + ((detail.r + 0.5) / ROWS * 100) + "% - 7px)";
+            el.style.height = "14px";
+          } else {
+            el.style.top = (detail.r / ROWS * 100) + "%";
+            el.style.height = (detail.len / ROWS * 100) + "%";
+            el.style.left = "calc(" + ((detail.c + 0.5) / COLS * 100) + "% - 7px)";
+            el.style.width = "14px";
+          }
+          boardEl.appendChild(el);
+          setTimeout(function () { el.remove(); }, 600);
+        }
+        function confettiBurst(count) {
+          if (reduced) return;
+          for (var i = 0; i < count; i++) {
+            var p = document.createElement("span");
+            p.className = "confetti";
+            var w = 6 + Math.random() * 6;
+            p.style.width = w + "px";
+            p.style.height = (w * (0.45 + Math.random() * 0.8)) + "px";
+            p.style.left = (Math.random() * 98) + "%";
+            p.style.background = SPARK[Math.floor(Math.random() * TYPES)];
+            if (i % 4 === 0) p.style.borderRadius = "50%";
+            p.style.setProperty("--drift", (Math.random() * 130 - 65) + "px");
+            p.style.setProperty("--spin", (360 + Math.random() * 720) + "deg");
+            p.style.setProperty("--dur", (0.95 + Math.random() * 0.55) + "s");
+            p.style.animationDelay = (Math.random() * 0.22) + "s";
+            boardEl.appendChild(p);
+            (function (node) { setTimeout(function () { node.remove(); }, 1900); })(p);
+          }
+        }
+
+        /* ---------- 消除结算 ---------- */
+        /* 补新棋子时只轻轻偏向能凑成连锁的种类，连锁是惊喜、不是每步必连：
+           若正下方两格或左方两格同色，有小机会直接补成三连；平时偶尔和下方凑对。
+           第一波补子偏向最强，连得越深偏向越弱。模拟（随机走法 3 万步）：
+           约 45% 的步数能接上连锁，平均约 1.7 层；旧值是约 79%、平均 2.8 层。
+           每档依次是 [直接补成三连, 和下方凑对, 和左方凑对] 的概率 */
+        var SPAWN_BIAS = [
+          [0.20, 0.08, 0.06],
+          [0.13, 0.04, 0.03],
+          [0.08, 0.03, 0.02],
+          [0.05, 0.02, 0.01]
+        ];
+        function chooseSpawnType(r, c, chain) {
+          var bias = SPAWN_BIAS[Math.min(Math.max(chain - 1, 0), SPAWN_BIAS.length - 1)];
+          var chances = [];
+          var below1 = r + 1 < ROWS ? grid[r + 1][c] : null;
+          var below2 = r + 2 < ROWS ? grid[r + 2][c] : null;
+          var left1 = c - 1 >= 0 ? grid[r][c - 1] : null;
+          var left2 = c - 2 >= 0 ? grid[r][c - 2] : null;
+          if (below1 && below2 && below1.type === below2.type && below1.type < TYPES) chances.push(below1.type);
+          if (left1 && left2 && left1.type === left2.type && left1.type < TYPES) chances.push(left1.type);
+          if (chances.length && Math.random() < bias[0]) {
+            return chances[Math.floor(Math.random() * chances.length)];
+          }
+          if (below1 && below1.type < TYPES && Math.random() < bias[1]) return below1.type;
+          if (left1 && left1.type < TYPES && Math.random() < bias[2]) return left1.type;
+          return randType();
+        }
+        function applyGravity(chain) {
+          for (var c = 0; c < COLS; c++) {
+            var write = ROWS - 1;
+            for (var r = ROWS - 1; r >= 0; r--) {
+              if (grid[r][c]) {
+                var tile = grid[r][c];
+                grid[r][c] = null;
+                tile.r = write; tile.c = c;
+                grid[write][c] = tile;
+                write--;
+              }
+            }
+            for (var r2 = write; r2 >= 0; r2--) {
+              var nt = makeTile(chooseSpawnType(r2, c, chain), r2, c);
+              place(nt, r2 - (write + 1), c, true); /* 先藏在棋盘上方 */
+              grid[r2][c] = nt;
+            }
+          }
+          /* 下一帧统一落下，带过渡动画 */
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              for (var r = 0; r < ROWS; r++)
+                for (var c = 0; c < COLS; c++) sync(grid[r][c]);
+            });
+          });
+        }
+
+        /* ---------- 特殊棋子引擎 ----------
+           四连 → 炸弹（点一下炸 3×3）/ 五连 → 彩虹糖（交换清全屏同色）
+           十字·L·T 形 → 火箭（点一下横扫整行或整列）
+           特殊棋子被消除或被波及都会连环引爆 */
+        function planSpawns(m) {
+          var runs = m.details.map(function (d) {
+            var cells = [];
+            for (var i = 0; i < d.len; i++)
+              cells.push({ r: d.r + (d.dir === "v" ? i : 0), c: d.c + (d.dir === "h" ? i : 0) });
+            return { len: d.len, dir: d.dir, cells: cells };
+          });
+          /* 把共享格子的连线并成一组（十字/L/T 就是一组里横竖都有） */
+          var parent = runs.map(function (_, i) { return i; });
+          function find(x) { return parent[x] === x ? x : (parent[x] = find(parent[x])); }
+          var owner = {};
+          runs.forEach(function (run, i) {
+            run.cells.forEach(function (cell) {
+              var k = cell.r + "," + cell.c;
+              if (owner[k] !== undefined) parent[find(i)] = find(owner[k]);
+              else owner[k] = i;
+            });
+          });
+          var groups = {};
+          runs.forEach(function (run, i) {
+            var g = find(i);
+            (groups[g] = groups[g] || []).push(run);
+          });
+          var spawns = [];
+          Object.keys(groups).forEach(function (g) {
+            var gr = groups[g];
+            var maxLen = Math.max.apply(null, gr.map(function (r) { return r.len; }));
+            var hasH = gr.some(function (r) { return r.dir === "h"; });
+            var hasV = gr.some(function (r) { return r.dir === "v"; });
+            var kind = null;
+            if (maxLen >= 5) kind = "rainbow";
+            else if (hasH && hasV) kind = "rocket";
+            else if (maxLen === 4) kind = "bomb";
+            if (!kind) return;
+            var cellSet = {}, allCells = [];
+            gr.forEach(function (run) {
+              run.cells.forEach(function (cell) {
+                var k = cell.r + "," + cell.c;
+                if (!cellSet[k]) { cellSet[k] = true; allCells.push(cell); }
+              });
+            });
+            /* 生成位置：优先玩家刚交换的那格，其次十字交点，再次最长连线中间 */
+            var spot = null;
+            for (var i = 0; i < lastSwapCells.length && !spot; i++)
+              if (cellSet[lastSwapCells[i].r + "," + lastSwapCells[i].c]) spot = lastSwapCells[i];
+            if (!spot && hasH && hasV) {
+              var seen = {};
+              gr.forEach(function (run) {
+                run.cells.forEach(function (cell) {
+                  var k = cell.r + "," + cell.c;
+                  if (seen[k] && seen[k] !== run.dir && !spot) spot = cell;
+                  seen[k] = run.dir;
+                });
+              });
+            }
+            if (!spot) {
+              var longest = gr.slice().sort(function (a, b) { return b.len - a.len; })[0];
+              spot = longest.cells[Math.floor(longest.cells.length / 2)];
+            }
+            /* 特殊棋子不能生在冰冻/锁链格上，换组内没被挡住的格子，没有就不生 */
+            if (isBlocked(grid[spot.r][spot.c])) {
+              spot = null;
+              for (var q = 0; q < allCells.length && !spot; q++)
+                if (!isBlocked(grid[allCells[q].r][allCells[q].c])) spot = allCells[q];
+              if (!spot) return;
+            }
+            var special = kind;
+            if (kind === "rocket") {
+              var hLen = Math.max.apply(null, gr.filter(function (r) { return r.dir === "h"; }).map(function (r) { return r.len; }));
+              var vLen = Math.max.apply(null, gr.filter(function (r) { return r.dir === "v"; }).map(function (r) { return r.len; }));
+              special = hLen >= vLen ? "rocketH" : "rocketV";
+            }
+            spawns.push({ r: spot.r, c: spot.c, special: special });
+          });
+          return spawns.slice(0, 3);
+        }
+        function mostCommonType() {
+          var counts = [0, 0, 0, 0, 0, 0];
+          grid.forEach(function (row) { row.forEach(function (t) { if (t && t.type < TYPES) counts[t.type]++; }); });
+          var bestT = 0;
+          for (var i = 1; i < TYPES; i++) if (counts[i] > counts[bestT]) bestT = i;
+          return bestT;
+        }
+        /* 从初始消除格出发，特殊棋子连环引爆，protected 里的生成格不受波及 */
+        function expandClear(initial, protectedSet, preVisited) {
+          var set = {}, cells = [], queue = [], triggered = [], visited = {};
+          (preVisited || []).forEach(function (id) { visited[id] = true; });
+          function add(r, c) {
+            if (!inBoard(r, c)) return;
+            var k = r + "," + c;
+            if (set[k] || (protectedSet && protectedSet[k])) return;
+            var tile = grid[r][c];
+            if (!tile) return;
+            set[k] = true;
+            cells.push({ r: r, c: c });
+            if (tile.special && !visited[tile.id]) queue.push(tile);
+          }
+          initial.forEach(function (cell) { add(cell.r, cell.c); });
+          while (queue.length) {
+            var t = queue.shift();
+            if (visited[t.id]) continue;
+            visited[t.id] = true;
+            triggered.push(t);
+            var r, c;
+            if (t.special === "bomb") {
+              for (r = t.r - 1; r <= t.r + 1; r++)
+                for (c = t.c - 1; c <= t.c + 1; c++) add(r, c);
+            } else if (t.special === "rocketH") {
+              for (c = 0; c < COLS; c++) add(t.r, c);
+            } else if (t.special === "rocketV") {
+              for (r = 0; r < ROWS; r++) add(r, t.c);
+            } else if (t.special === "rainbow") {
+              var mt = mostCommonType();
+              for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++)
+                if (grid[r][c] && grid[r][c].type === mt) add(r, c);
+            }
+          }
+          return { cells: cells, triggered: triggered };
+        }
+        function boardFlash(kind, r, c) {
+          if (reduced) return;
+          var el = document.createElement("div");
+          el.className = "board-flash " + kind;
+          el.style.setProperty("--fx", ((c + 0.5) / COLS * 100) + "%");
+          el.style.setProperty("--fy", ((r + 0.5) / ROWS * 100) + "%");
+          boardEl.appendChild(el);
+          setTimeout(function () { el.remove(); }, 650);
+        }
+        function beamFx(tile) {
+          if (reduced) return;
+          var el = document.createElement("div");
+          var horiz = tile.special === "rocketH";
+          el.className = "beam" + (horiz ? "" : " v");
+          var cell = 100 / COLS;
+          if (horiz) {
+            el.style.left = "0"; el.style.width = "100%";
+            el.style.top = ((tile.r + 0.5) * cell) + "%";
+            el.style.height = (cell * 0.52) + "%";
+            el.style.marginTop = (-cell * 0.26) + "%";
+          } else {
+            el.style.top = "0"; el.style.height = "100%";
+            el.style.left = ((tile.c + 0.5) * cell) + "%";
+            el.style.width = (cell * 0.52) + "%";
+            el.style.marginLeft = (-cell * 0.26) + "%";
+          }
+          boardEl.appendChild(el);
+          setTimeout(function () { el.remove(); }, 600);
+        }
+        function specialFx(tile, delay) {
+          if (tile.special === "bomb") {
+            sfx("boom", 1, delay);
+            boardFlash("boom", tile.r, tile.c);
+            sparks(tile.r, tile.c, tile.type, 5);
+            shakeBoard(3);
+          } else if (tile.special === "rocketH" || tile.special === "rocketV") {
+            sfx("rocket", 1, delay);
+            beamFx(tile);
+            shakeBoard(2);
+          } else if (tile.special === "rainbow") {
+            sfx("rainbow", 1, delay);
+            boardFlash("rainbow", tile.r, tile.c);
+            confettiBurst(36);
+            shakeBoard(2);
+          }
+        }
+        function transformTile(tile, special) {
+          if (isBlocked(tile)) return;
+          tile.special = special;
+          if (special === "rainbow") tile.type = TYPES;
+          refreshTile(tile);
+          tile.el.classList.remove("spawned"); void tile.el.offsetWidth;
+          tile.el.classList.add("spawned");
+          setTimeout(function () { tile.el.classList.remove("spawned"); }, 600);
+          sparks(tile.r, tile.c, tile.type, 3);
+        }
+
+        /* 障碍受击：冰裂一层（不消除本体），锁直接解开。每波每个障碍最多挨一下。
+           直接被消除波及、或相邻格消除，都会触发。返回本波事件与奖励分。 */
+        function damageObstacles(cells, clearCells) {
+          var events = [], hitSet = {}, clearSet = {};
+          clearCells.forEach(function (cell) { clearSet[cell.r + "," + cell.c] = true; });
+          function hit(tile) {
+            if (!tile || hitSet[tile.id]) return;
+            if (tile.ice > 0) {
+              hitSet[tile.id] = true;
+              tile.ice--;
+              var thawed = tile.ice === 0;
+              if (thawed) iceCleared++;
+              refreshTile(tile);
+              events.push({ tile: tile, kind: thawed ? "thaw" : "crack" });
+            } else if (tile.lock) {
+              hitSet[tile.id] = true;
+              tile.lock = false;
+              lockCleared++;
+              refreshTile(tile);
+              events.push({ tile: tile, kind: "unlock" });
+            }
+          }
+          /* 直接命中：冰块本体被匹配/波及只裂冰；锁链本体被消除则解锁并照常消除 */
+          cells.forEach(function (cell) {
+            var tile = grid[cell.r][cell.c];
+            if (tile && (tile.ice > 0 || tile.lock)) hit(tile);
+          });
+          /* 相邻消除：挨着消除格的冰/锁各挨一下 */
+          var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+          clearCells.forEach(function (cell) {
+            dirs.forEach(function (d) {
+              var r = cell.r + d[0], c = cell.c + d[1];
+              if (!inBoard(r, c) || clearSet[r + "," + c]) return;
+              var tile = grid[r][c];
+              if (isBlocked(tile)) hit(tile);
+            });
+          });
+          var bonus = 0;
+          events.forEach(function (ev) {
+            bonus += ev.kind === "crack" ? 5 : 15;
+            ev.tile.el.classList.remove("obstacle-hit"); void ev.tile.el.offsetWidth;
+            ev.tile.el.classList.add("obstacle-hit");
+            (function (el) { setTimeout(function () { el.classList.remove("obstacle-hit"); }, 450); })(ev.tile.el);
+            sparks(ev.tile.r, ev.tile.c, ev.kind === "unlock" ? 0 : 4, 2);
+          });
+          events.filter(function (ev) { return ev.kind !== "crack"; }).slice(0, 4)
+            .forEach(function (ev) {
+              scorePop(ev.tile.r, ev.tile.c, ev.kind === "thaw" ? "解冻！" : "解锁！",
+                false, ev.kind === "thaw" ? "ice-pop" : "lock-pop");
+            });
+          if (events.some(function (ev) { return ev.kind !== "crack"; })) sfx("unlock", 1, 0.06);
+          else if (events.length) sfx("crack", 1, 0.06);
+          return { events: events, bonus: bonus };
+        }
+
+        async function resolveBoard(firstClear, preVisited) {
+          var chain = 0;
+          var pending = firstClear || null;
+          while (true) {
+            var cells, runs = [], details = [], spawns = [], triggered = [];
+            if (pending) {
+              var ex0 = expandClear(pending, null, preVisited);
+              cells = ex0.cells; triggered = ex0.triggered;
+              pending = null;
+            } else {
+              var m = findMatches(typeGrid());
+              if (!m.cells.length) break;
+              runs = m.runs; details = m.details;
+              spawns = planSpawns(m);
+              var protectedSet = {};
+              spawns.forEach(function (sp) { protectedSet[sp.r + "," + sp.c] = true; });
+              var init = m.cells.filter(function (cell) { return !protectedSet[cell.r + "," + cell.c]; });
+              var ex = expandClear(init, protectedSet, null);
+              cells = ex.cells; triggered = ex.triggered;
+            }
+            if (!cells.length && !spawns.length) break;
+            chain++;
+            maxChain = Math.max(maxChain, chain);
+            /* 冰冻本体不被消除，只裂一层；其余格子照常消除 */
+            var clearCells = cells.filter(function (cell) {
+              var tile = grid[cell.r][cell.c];
+              return tile && tile.ice === 0;
+            });
+            var obsWasDone = obstaclesDone();
+            var obsHit = damageObstacles(cells, clearCells);
+            var obsJustDone = !obsWasDone && obstaclesDone() && (iceTotal + lockTotal) > 0;
+            /* 先把特殊棋子生成出来，玩家立刻能看到 */
+            spawns.forEach(function (sp) {
+              var tile = grid[sp.r][sp.c];
+              if (tile) transformTile(tile, sp.special);
+            });
+            triggered.slice(0, 4).forEach(function (t, i) { specialFx(t, i * 0.07); });
+            /* 计分从容一点：每格 5 分，连锁每深一层只 +20%（封顶 ×2），不再整倍翻 */
+            var chainMult = 1 + Math.min(chain - 1, 5) * 0.2;
+            var gainedBase = clearCells.length * 5;
+            runs.forEach(function (len) {
+              if (len === 4) gainedBase += 10;
+              else if (len >= 5) gainedBase += 25;
+            });
+            gainedBase += triggered.length * 15;
+            var gained = Math.round(gainedBase * chainMult) + obsHit.bonus;
+            spawns.forEach(function (sp) {
+              gained += sp.special === "rainbow" ? 80 : sp.special === "bomb" ? 30 : 40;
+            });
+            score += gained;
+            if (score > best) best = score;
+            totalCleared += clearCells.length;
+            clearCells.forEach(function (cell) {
+              var tile = grid[cell.r][cell.c];
+              if (tile && tile.type === targetType) collected++;
+            });
+            var maxRun = runs.length ? Math.max.apply(null, runs) : 0;
+            sfx("pop", chain);
+            if (maxRun >= 4 || spawns.length) sfx("big");
+            /* 横幅：特殊棋子诞生 / 大消除优先，其次连锁 */
+            var bannerTitle = null, bannerSub = "", bannerLevel = chain + 1;
+            var spawnKinds = spawns.map(function (sp) { return sp.special; });
+            if (spawnKinds.indexOf("rainbow") >= 0) {
+              bannerTitle = "彩虹糖诞生！"; bannerSub = "交换清全屏同色"; bannerLevel = 5;
+            } else if (spawnKinds.some(function (k) { return k.indexOf("rocket") === 0; })) {
+              bannerTitle = "火箭诞生！"; bannerSub = "点一下横扫整行列"; bannerLevel = 4;
+            } else if (spawnKinds.indexOf("bomb") >= 0) {
+              bannerTitle = "炸弹诞生！"; bannerSub = "点一下炸掉周围一圈"; bannerLevel = 4;
+            } else if (clearCells.length >= 18) {
+              bannerTitle = "全屏大消除！"; bannerSub = "一下消掉 " + clearCells.length + " 个"; bannerLevel = 5;
+            } else if (obsJustDone) {
+              bannerTitle = "障碍清完啦！";
+              bannerSub = collected >= targetCount ? "目标全达成" : "还差收集" + NAMES[targetType];
+              bannerLevel = 5;
+            } else if (triggered.length >= 2) {
+              bannerTitle = "连环引爆！"; bannerSub = triggered.length + " 个特殊棋子一起炸"; bannerLevel = 5;
+            } else if (chain >= 2) {
+              bannerTitle = "连锁 ×" + chain;
+              bannerSub = maxRun >= 5 ? "五连大消除！" :
+                maxRun === 4 ? "四连消除！" :
+                clearCells.length >= 6 ? "多组同消！" :
+                chain >= 4 ? "停不下来啦！" : chain === 3 ? "越消越爽！" : "接着消！";
+              bannerLevel = chain + 1 + (maxRun >= 5 ? 1 : 0);
+            } else if (maxRun >= 5) { bannerTitle = "五连大消除！"; bannerSub = "太厉害啦"; }
+            else if (maxRun === 4) { bannerTitle = "四连消除！"; bannerSub = "奖励分到手"; }
+            else if (clearCells.length >= 6) { bannerTitle = "多组同消！"; bannerSub = "一下消掉好多"; }
+            if (bannerTitle) showChainBanner(bannerTitle, bannerSub, bannerLevel);
+            if (chain === 1) buzz(triggered.length || maxRun >= 4 ? [30, 40, 45] : 22);
+            else if (chain === 2) buzz([28, 40, 42]);
+            else if (chain === 3) buzz([35, 40, 55, 40, 75]);
+            else buzz([45, 40, 65, 40, 90, 40, 120]);
+            shakeBoard(triggered.length || chain >= 4 || maxRun >= 5 ? 3 :
+              chain === 3 ? 2 : chain === 2 || maxRun >= 4 ? 1 : 0);
+            if (chain === 3) confettiBurst(26);
+            else if (chain >= 4) confettiBurst(44);
+            else if (maxRun >= 5 || clearCells.length >= 14) confettiBurst(34);
+            details.forEach(function (d) { if (d.len >= 4) lineFlash(d); });
+            var sr = 0, sc = 0;
+            clearCells.forEach(function (cell) {
+              sr += cell.r; sc += cell.c;
+              var tile = grid[cell.r][cell.c];
+              if (tile) {
+                tile.el.classList.add("popping");
+                sparks(cell.r, cell.c, tile.type, chain);
+              }
+            });
+            if (clearCells.length && gained > 0) {
+              scorePop(sr / clearCells.length, sc / clearCells.length,
+                "+" + gained + (chain >= 2 ? " ×" + chainMult.toFixed(1) : ""),
+                chain >= 3 || maxRun >= 4 || triggered.length > 0);
+            }
+            renderStats(true);
+            var obsText = obsHit.events.length
+              ? "，" + obsHit.events.map(function (ev) {
+                  return ev.kind === "thaw" ? "解冻一个" : ev.kind === "unlock" ? "解锁一个" : "冰裂一层";
+                }).join("，")
+              : "";
+            liveEl.textContent = "消除了 " + clearCells.length + " 个，得 " + gained + " 分" +
+              (chain >= 2 ? "，连锁 " + chain : "") + obsText + "。总分 " + score;
+            await wait(clearCells.length ? POP_MS : Math.min(POP_MS, 280));
+            clearCells.forEach(function (cell) {
+              var tile = grid[cell.r][cell.c];
+              if (tile) { tile.el.remove(); grid[cell.r][cell.c] = null; }
+            });
+            if (clearCells.length) {
+              applyGravity(chain);
+              await wait(FALL_MS);
+            }
+          }
+          if (chain > 0 && mode === "normal" && score >= milestone) {
+            milestone += 300;
+            sfx("cheer");
+            buzz([40, 50, 40, 50, 90]);
+            confettiBurst(52);
+            toast("太棒啦，突破 " + (milestone - 300) + " 分！");
+            renderStats(false);
+          }
+          if (!gameOver && !hasMove()) {
+            toast("没路啦，正在洗牌");
+            await wait(650);
+            shuffleBoard();
+            await wait(520);
+          }
+          return chain;
+        }
+
+        function shuffleBoard() {
+          var plain = [];
+          grid.forEach(function (row) {
+            row.forEach(function (t) { if (!t.special && !isBlocked(t)) plain.push(t); });
+          });
+          var flat = plain.map(function (t) { return t.type; });
+          var ok = false;
+          for (var tries = 0; tries < 300 && !ok; tries++) {
+            for (var i = flat.length - 1; i > 0; i--) {
+              var j = Math.floor(Math.random() * (i + 1));
+              var tmp = flat[i]; flat[i] = flat[j]; flat[j] = tmp;
+            }
+            plain.forEach(function (t, k) { t.type = flat[k]; });
+            ok = findMatches(typeGrid()).cells.length === 0 && hasMove();
+          }
+          if (!ok) {
+            /* 实在洗不出来就整盘换新种类，障碍位置和进度保留 */
+            for (var attempt = 0; attempt < 120 && !ok; attempt++) {
+              var types = freshTypes();
+              grid.forEach(function (row, r) {
+                row.forEach(function (t, c) { if (!t.special) t.type = types[r][c]; });
+              });
+              ok = findMatches(typeGrid()).cells.length === 0 && hasMove();
+            }
+            plain = [];
+            grid.forEach(function (row) {
+              row.forEach(function (t) { if (!t.special) plain.push(t); });
+            });
+          }
+          plain.forEach(function (tile) {
+            refreshTile(tile);
+            tile.el.classList.remove("shuffling"); void tile.el.offsetWidth;
+            tile.el.classList.add("shuffling");
+          });
+        }
+
+        /* ---------- 交换 ---------- */
+        function swapTiles(a, b) {
+          grid[a.r][a.c] = b; grid[b.r][b.c] = a;
+          var tr = a.r, tc = a.c;
+          a.r = b.r; a.c = b.c; b.r = tr; b.c = tc;
+          sync(a); sync(b);
+        }
+        function clearSelection() {
+          if (selected) selected.el.classList.remove("selected");
+          selected = null;
+        }
+        function countMove() {
+          steps++;
+          if (mode === "level") movesLeft--;
+          startTimer();
+          renderStats(false);
+        }
+        function rainbowClearCells(a, b) {
+          var rainbow = a.special === "rainbow" ? a : b;
+          var other = rainbow === a ? b : a;
+          var cells = [{ r: rainbow.r, c: rainbow.c }];
+          if (other.special === "rainbow") {
+            for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) cells.push({ r: r, c: c });
+          } else {
+            for (var r2 = 0; r2 < ROWS; r2++) for (var c2 = 0; c2 < COLS; c2++) {
+              var t = grid[r2][c2];
+              if (t && t.type === other.type) cells.push({ r: r2, c: c2 });
+            }
+          }
+          return { cells: cells, rainbowId: rainbow.id };
+        }
+        function deniedObstacle(tile) {
+          if (!tile) return;
+          tile.el.classList.remove("denied"); void tile.el.offsetWidth;
+          tile.el.classList.add("denied");
+          setTimeout(function () { tile.el.classList.remove("denied"); }, 360);
+          sfx("back"); buzz(40);
+          toast(tile.ice > 0
+            ? "冻住啦，在它旁边消除来解冻" + (tile.ice >= 2 ? "（还剩两层）" : "")
+            : "锁住啦，消除它或在它旁边消除来解锁");
+        }
+        async function trySwap(a, b) {
+          if (busy || gameOver || !a || !b || a === b) return;
+          if (isBlocked(a) || isBlocked(b)) {
+            clearSelection();
+            deniedObstacle(isBlocked(a) ? a : b);
+            return;
+          }
+          busy = true;
+          clearSelection();
+          clearHints();
+          sfx("swap");
+          swapTiles(a, b);
+          lastSwapCells = [{ r: a.r, c: a.c }, { r: b.r, c: b.c }];
+          await wait(SWAP_MS);
+          var clear = null, preVisited = null;
+          if (a.special === "rainbow" || b.special === "rainbow") {
+            var rc = rainbowClearCells(a, b);
+            clear = rc.cells;
+            preVisited = [rc.rainbowId];
+            boardFlash("rainbow", a.r, a.c);
+            sfx("rainbow");
+          } else if (a.special && b.special) {
+            /* 两个特殊棋子交换：一起引爆，范围叠加 */
+            clear = [{ r: a.r, c: a.c }, { r: b.r, c: b.c }];
+          } else if (findMatches(typeGrid()).cells.length === 0) {
+            var sp = a.special ? a : (b.special ? b : null);
+            if (sp) {
+              /* 把炸弹/火箭推过去就直接引爆，不用非凑三连 */
+              clear = [{ r: sp.r, c: sp.c }];
+            } else {
+              swapTiles(a, b);
+              sfx("back");
+              buzz(45);
+              a.el.classList.add("denied"); b.el.classList.add("denied");
+              await wait(SWAP_MS + 90);
+              a.el.classList.remove("denied"); b.el.classList.remove("denied");
+              toast("凑不齐三个，换个方向试试");
+              busy = false;
+              return;
+            }
+          }
+          countMove();
+          await resolveBoard(clear, preVisited);
+          finishTurn();
+          busy = false;
+        }
+        async function triggerSpecial(tile) {
+          if (busy || gameOver || !tile || !tile.special || tile.special === "rainbow") return;
+          if (isBlocked(tile)) { deniedObstacle(tile); return; }
+          busy = true;
+          clearSelection();
+          clearHints();
+          lastSwapCells = [{ r: tile.r, c: tile.c }];
+          countMove();
+          await resolveBoard([{ r: tile.r, c: tile.c }], null);
+          finishTurn();
+          busy = false;
+        }
+
+        /* ---------- 结算与模式 ---------- */
+        function showOverlay(title, stars, html, primaryText, action) {
+          overlayTitle.textContent = title;
+          overlayStars.innerHTML = stars ?
+            [1, 2, 3].map(function (i) {
+              return '<span class="' + (i <= stars ? "" : "dim") + '">★</span>';
+            }).join("") : "";
+          overlayText.innerHTML = html;
+          overlayPrimary.textContent = primaryText;
+          overlayAction = action;
+          overlayEl.classList.add("show");
+          try { overlayPrimary.focus({ preventScroll: true }); } catch (e) { /* 老浏览器就算啦 */ }
+        }
+        function hideOverlay() { overlayEl.classList.remove("show"); }
+        function finishTurn() {
+          if (gameOver) return;
+          if (mode === "level" && collected >= targetCount && obstaclesDone()) {
+            gameOver = true;
+            var stars = 1 + (movesLeft >= 4 ? 1 : 0) + (movesLeft >= 9 ? 1 : 0);
+            sfx("cheer");
+            buzz([40, 50, 40, 50, 90, 50, 140]);
+            confettiBurst(70);
+            var obsLine = (iceTotal + lockTotal) > 0
+              ? "<br>" + [iceTotal ? "解冻 " + iceCleared + " 个冰块" : "",
+                  lockTotal ? "解锁 " + lockCleared + " 把锁" : ""].filter(Boolean).join(" · ")
+              : "";
+            showOverlay("第 " + level + " 关过关啦！", stars,
+              "收集了 " + collected + " 个" + NAMES[targetType] + "，还剩 " + Math.max(0, movesLeft) +
+              " 步" + obsLine +
+              "<br>得分 <b>" + score + "</b> 分，最高连锁 ×" + Math.max(1, maxChain),
+              "下一关", function () { level++; resetGame("level"); });
+          } else if (mode === "level" && movesLeft <= 0) {
+            gameOver = true;
+            sfx("back");
+            var remain = [];
+            if (collected < targetCount)
+              remain.push("还差 <b>" + (targetCount - collected) + " 个" + NAMES[targetType] + "</b>");
+            if (iceCleared < iceTotal)
+              remain.push("还冻着 <b>" + (iceTotal - iceCleared) + " 个冰块</b>");
+            if (lockCleared < lockTotal)
+              remain.push("还锁着 <b>" + (lockTotal - lockCleared) + " 把锁</b>");
+            showOverlay("差一点点！", 0,
+              remain.join("，") +
+              "<br>在障碍旁边消除破除它，多攒特殊棋子连环引爆",
+              "重试本关", function () { resetGame("level"); });
+          } else if (mode === "time" && startedAt && currentTimeLeft() <= 0) {
+            gameOver = true;
+            timeLeft = 0; deadline = null;
+            sfx("cheer");
+            buzz([50, 60, 50, 60, 140]);
+            confettiBurst(60);
+            renderStats(false);
+            showOverlay("时间到啦！", 0,
+              "这一局得分 <b>" + score + "</b> 分<br>一共消除 " + totalCleared + " 个美食，最高连锁 ×" +
+              Math.max(1, maxChain),
+              "再来一局", function () { resetGame("time"); });
+          }
+        }
+        function resetGame(newMode, silent) {
+          mode = newMode;
+          score = 0; steps = 0; maxChain = 0; milestone = 300;
+          collected = 0; totalCleared = 0;
+          gameOver = false; busy = false;
+          startedAt = null; elapsedBefore = 0; deadline = null; timeLeft = 60;
+          lastSwapCells = [];
+          if (mode === "level") {
+            var cfg = levelConfig(level);
+            targetType = cfg.targetType;
+            targetCount = cfg.targetCount;
+            movesLeft = cfg.moves;
+          }
+          clearSelection();
+          hideOverlay();
+          document.querySelectorAll(".mode-tab").forEach(function (tab) {
+            tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
+          });
+          buildBoard();
+          renderStats(false);
+          if (!silent) {
+            if (mode === "time") toast("限时 60 秒，开始！");
+            else if (mode === "level") toast("第 " + level + " 关：收集 " + targetCount + " 个" + NAMES[targetType] +
+              (iceTotal && lockTotal ? " · 破冰解锁" : iceTotal ? " · 解冻冰块" : lockTotal ? " · 解开锁链" : ""));
+            else toast("休闲畅玩，慢慢消");
+          }
+          liveEl.textContent = "已开始" + (mode === "time" ? "限时挑战" : mode === "level" ? "目标关卡第 " + level + " 关" : "休闲畅玩");
+        }
+
+        /* ---------- 操作：点选 + 滑动 + 键盘 ---------- */
+        function tileAtPoint(x, y) {
+          var rect = boardEl.getBoundingClientRect();
+          var c = Math.floor((x - rect.left) / rect.width * COLS);
+          var r = Math.floor((y - rect.top) / rect.height * ROWS);
+          if (!inBoard(r, c)) return null;
+          return grid[r][c];
+        }
+        function onTap(tile) {
+          if (busy || gameOver || !tile) return;
+          if (isBlocked(tile)) { clearSelection(); deniedObstacle(tile); return; }
+          var adjacent = selected &&
+            Math.abs(selected.r - tile.r) + Math.abs(selected.c - tile.c) === 1;
+          if (tile.special && tile.special !== "rainbow" && !adjacent) {
+            triggerSpecial(tile);
+            return;
+          }
+          if (!selected) {
+            selected = tile;
+            tile.el.classList.add("selected");
+            sfx("pick"); buzz(10);
+            if (tile.special === "rainbow") toast("彩虹糖：再点一个相邻美食，清掉全屏同色");
+          } else if (selected === tile) {
+            clearSelection();
+          } else if (adjacent) {
+            trySwap(selected, tile);
+          } else {
+            clearSelection();
+            selected = tile;
+            tile.el.classList.add("selected");
+            sfx("pick"); buzz(10);
+          }
+        }
+        var downInfo = null;
+        boardEl.addEventListener("pointerdown", function (e) {
+          var tile = tileAtPoint(e.clientX, e.clientY);
+          downInfo = { x: e.clientX, y: e.clientY, tile: tile, swiped: false };
+        });
+        boardEl.addEventListener("pointermove", function (e) {
+          if (!downInfo || downInfo.swiped || busy || !downInfo.tile) return;
+          var dx = e.clientX - downInfo.x, dy = e.clientY - downInfo.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+          downInfo.swiped = true;
+          var t = downInfo.tile, dr = 0, dc = 0;
+          if (Math.abs(dx) > Math.abs(dy)) dc = dx > 0 ? 1 : -1;
+          else dr = dy > 0 ? 1 : -1;
+          var r2 = t.r + dr, c2 = t.c + dc;
+          if (isBlocked(t)) deniedObstacle(t);
+          else if (inBoard(r2, c2) && isBlocked(grid[r2][c2])) deniedObstacle(grid[r2][c2]);
+          else if (t.special === "bomb" || t.special === "rocketH" || t.special === "rocketV") {
+            if (t.special !== "bomb") {
+              t.special = dc !== 0 ? "rocketH" : "rocketV";
+              refreshTile(t);
+            }
+            triggerSpecial(t);
+          } else if (inBoard(r2, c2)) trySwap(t, grid[r2][c2]);
+          else toast("到边啦，换个方向滑");
+        });
+        boardEl.addEventListener("pointerup", function (e) {
+          if (downInfo && !downInfo.swiped) onTap(tileAtPoint(e.clientX, e.clientY) || downInfo.tile);
+          downInfo = null;
+        });
+        boardEl.addEventListener("pointercancel", function () { downInfo = null; });
+        boardEl.addEventListener("click", function (e) { e.preventDefault(); });
+        boardEl.addEventListener("keydown", function (e) {
+          var el = e.target.closest ? e.target.closest(".tile") : null;
+          if (!el) return;
+          var tile = null;
+          grid.forEach(function (row) { row.forEach(function (t) { if (t.el === el) tile = t; }); });
+          if (!tile) return;
+          var dirs = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(tile); }
+          else if (dirs[e.key]) {
+            e.preventDefault();
+            var r2 = tile.r + dirs[e.key][0], c2 = tile.c + dirs[e.key][1];
+            if (isBlocked(tile)) deniedObstacle(tile);
+            else if (inBoard(r2, c2) && isBlocked(grid[r2][c2])) deniedObstacle(grid[r2][c2]);
+            else if (tile.special === "bomb" || tile.special === "rocketH" || tile.special === "rocketV") {
+              if (tile.special !== "bomb") {
+                tile.special = dirs[e.key][1] !== 0 ? "rocketH" : "rocketV";
+                refreshTile(tile);
+              }
+              triggerSpecial(tile);
+            } else if (inBoard(r2, c2)) trySwap(tile, grid[r2][c2]);
+          }
+        });
+
+        /* ---------- 按钮 ---------- */
+        function clearHints() {
+          boardEl.querySelectorAll(".tile.hint").forEach(function (el) { el.classList.remove("hint"); });
+        }
+        document.getElementById("hintBtn").addEventListener("click", function () {
+          if (busy || gameOver) return;
+          clearHints();
+          var specialTile = null;
+          grid.forEach(function (row) {
+            row.forEach(function (t) { if (t.special && !isBlocked(t) && !specialTile) specialTile = t; });
+          });
+          if (specialTile) {
+            specialTile.el.classList.add("hint");
+            sfx("pick");
+            toast(specialTile.special === "rainbow" ? "彩虹糖在发光，和相邻美食交换清全屏同色" :
+              specialTile.special === "bomb" ? "点一下发光的炸弹，炸掉周围一圈" :
+              "点一下发光的火箭横扫整行整列，滑动可改方向");
+            setTimeout(clearHints, 1600);
+            return;
+          }
+          var move = findMove(typeGrid(), blockedGrid());
+          if (!move) { toast("没路啦，点重开来一局"); return; }
+          move.forEach(function (pp) { grid[pp.r][pp.c].el.classList.add("hint"); });
+          sfx("pick");
+          toast("交换晃动的两个美食试试");
+          setTimeout(clearHints, 1500);
+        });
+        document.getElementById("restartBtn").addEventListener("click", function () {
+          if (busy) return;
+          resetGame(mode);
+          sfx("swap");
+        });
+        document.querySelectorAll(".mode-tab").forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            if (busy) return;
+            if (tab.dataset.mode === mode && !gameOver) {
+              toast(mode === "time" ? "已经在限时挑战啦" :
+                mode === "level" ? "已经在目标关卡啦" :
+                "已经在休闲畅玩啦");
+              return;
+            }
+            resetGame(tab.dataset.mode);
+            sfx("swap");
+            buzz(12);
+          });
+        });
+        overlayPrimary.addEventListener("click", function () {
+          hideOverlay();
+          if (overlayAction) overlayAction();
+        });
+        document.getElementById("overlaySecondary").addEventListener("click", function () {
+          hideOverlay();
+          resetGame("normal");
+        });
+        var soundBtn = document.getElementById("soundBtn");
+        function setSoundOn(on) {
+          soundOn = on;
+          soundBtn.setAttribute("aria-pressed", String(soundOn));
+          soundBtn.setAttribute("aria-label", soundOn ? "关闭音效" : "打开音效");
+          soundBtn.querySelectorAll(".wave").forEach(function (w) {
+            w.style.display = soundOn ? "" : "none";
+          });
+          if (!soundOn) stopAllSfx();
+        }
+        soundBtn.addEventListener("click", function () {
+          setSoundOn(!soundOn);
+          if (soundOn) sfx("pick");
+          toast(soundOn ? "音效开啦" : "音效关啦");
+        });
+        /* 音效风格卡：点选即切换整局音效，并试听一段示范 */
+        document.querySelectorAll(".sfx-card").forEach(function (card) {
+          card.addEventListener("click", function () {
+            sfxStyle = card.dataset.style;
+            document.querySelectorAll(".sfx-card").forEach(function (c) {
+              c.setAttribute("aria-pressed", String(c === card));
+            });
+            if (!soundOn) setSoundOn(true);
+            previewSfx();
+            buzz(12);
+            toast("音效换成：" + SFX_NAMES[sfxStyle]);
+          });
+        });
+
+        resetGame("normal", true);
+        timerId = setInterval(tickTime, 200);
+      })();
+    </script>
+  </body>
+</html>
