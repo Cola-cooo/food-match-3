@@ -2382,7 +2382,7 @@ window.__lbPrompt=function(finalScore){
  var nick="";try{nick=localStorage.getItem("lbNick")||""}catch(e){}
  var d=document.createElement("div");d.className="lb-form";
  d.innerHTML='<input id="lbNick" maxlength="12" placeholder="填昵称上榜" value="'+esc(nick)+'"><button id="lbSubmit" type="button">上榜</button>';
- t.appendChild(d);
+ t.appendChild(d); if(nick){setTimeout(function(){var b=document.getElementById("lbSubmit");if(b)b.click()},300);}
  document.getElementById("lbSubmit").addEventListener("click",function(){
    var n=document.getElementById("lbNick").value.trim()||"匿名吃货";
    try{localStorage.setItem("lbNick",n)}catch(e){}
