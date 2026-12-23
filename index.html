@@ -432,7 +432,11 @@
       .overlay-btns { display: flex; flex-direction: column; gap: 9px; }
       .overlay-btns .btn { width: 100%; }
 
-      /* ---------- 按钮 ---------- */
+      
+        setInterval(function(){ if(!busy && !gameOver && window.__pendingSwipe){ var q=window.__pendingSwipe; window.__pendingSwipe=null;
+          var t=grid[q.r]&&grid[q.r][q.c]; if(t && !isBlocked(t)){ var r2=q.r+q.dr,c2=q.c+q.dc;
+            if(inBoard(r2,c2)&&!isBlocked(grid[r2][c2])) trySwap(t,grid[r2][c2]); } } },60);
+        /* ---------- 按钮 ---------- */
       .controls { display: flex; gap: 10px; }
       .btn {
         flex: 1; min-height: 48px; border: 0; cursor: pointer;
@@ -610,9 +614,9 @@
           "conic-gradient(#ff5a5a, #ffb703, #ffe45e, #3ddc84, #3fa7ff, #8e6bff, #ff6b9d, #ff5a5a)"];
         var SPARK = ["#ffb703", "#e5322d", "#ff6b9d", "#12b886", "#3fa7ff", "#8e6bff", "#ff6b9d"];
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        var SWAP_MS = reduced ? 60 : 240;
-        var POP_MS = reduced ? 90 : 400;
-        var FALL_MS = reduced ? 70 : 340;
+        var SWAP_MS = reduced ? 40 : 140;
+        var POP_MS = reduced ? 60 : 220;
+        var FALL_MS = reduced ? 50 : 190;
 
         /* ---------- SVG 美食棋子 ---------- */
         function cuteFace(x, y, ink, blush) {
@@ -2216,9 +2220,12 @@
           downInfo = { x: e.clientX, y: e.clientY, tile: tile, swiped: false };
         });
         boardEl.addEventListener("pointermove", function (e) {
-          if (!downInfo || downInfo.swiped || busy || !downInfo.tile) return;
+          if (!downInfo || downInfo.swiped || !downInfo.tile) return;
+          if (busy) { var bdx=e.clientX-downInfo.x,bdy=e.clientY-downInfo.y;
+            if (Math.max(Math.abs(bdx),Math.abs(bdy))>=14){downInfo.swiped=true;
+              window.__pendingSwipe={r:downInfo.tile.r,c:downInfo.tile.c,dr:Math.abs(bdx)>Math.abs(bdy)?0:(bdy>0?1:-1),dc:Math.abs(bdx)>Math.abs(bdy)?(bdx>0?1:-1):0};} return; }
           var dx = e.clientX - downInfo.x, dy = e.clientY - downInfo.y;
-          if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
           downInfo.swiped = true;
           var t = downInfo.tile, dr = 0, dc = 0;
           if (Math.abs(dx) > Math.abs(dy)) dc = dx > 0 ? 1 : -1;
