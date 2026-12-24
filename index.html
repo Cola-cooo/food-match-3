@@ -805,7 +805,7 @@
         /* 模式：normal 休闲 / time 限时60秒 / level 目标关卡 */
         var mode = "normal", gameOver = false;
         var timeLeft = 60, deadline = null;
-        var level = 1, targetType = 0, targetCount = 24, collected = 0, movesLeft = 30;
+        var level = (function(){try{return Math.max(1,parseInt(localStorage.getItem('fmLevel')||'1',10)||1)}catch(e){return 1}})(), targetType = 0, targetCount = 24, collected = 0, movesLeft = 30;
         var iceTotal = 0, iceCleared = 0, lockTotal = 0, lockCleared = 0;
         var totalCleared = 0, lastSwapCells = [];
         var overlayAction = null;
@@ -2123,7 +2123,7 @@
               "收集了 " + collected + " 个" + NAMES[targetType] + "，还剩 " + Math.max(0, movesLeft) +
               " 步" + obsLine +
               "<br>得分 <b>" + score + "</b> 分，最高连锁 ×" + Math.max(1, maxChain),
-              "下一关", function () { level++; resetGame("level"); });
+              "下一关", function () { level++; try{localStorage.setItem('fmLevel',String(level))}catch(e){} resetGame("level"); });
           } else if (mode === "level" && movesLeft <= 0) {
             gameOver = true;
             sfx("back");
