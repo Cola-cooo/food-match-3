@@ -841,8 +841,18 @@
             var data = noiseBuf.getChannelData(0);
             for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
           }
-          if (audioCtx.state === "suspended") audioCtx.resume();
+          if (audioCtx.state !== "running") { try{var pr=audioCtx.resume(); if(pr&&pr.catch)pr.catch(function(){})}catch(e){} }
         }
+        
+        /* iOS 首次触摸解锁音效 */
+        (function(){
+          try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
+          function unlock(){ try{ ensureAudio();
+            if(audioCtx){ var b=audioCtx.createBuffer(1,1,audioCtx.sampleRate); var src=audioCtx.createBufferSource(); src.buffer=b; src.connect(audioCtx.destination); src.start(0); }
+          }catch(e){} }
+          ["pointerdown","touchstart","touchend","click","keydown"].forEach(function(ev){ document.addEventListener(ev,unlock,{capture:true,passive:true}); });
+          document.addEventListener("visibilitychange",function(){ if(!document.hidden) unlock(); });
+        })();
         function track(node) {
           liveNodes.push(node);
           node.onended = function () {
