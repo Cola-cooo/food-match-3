@@ -799,7 +799,7 @@
         var overlayPrimary = document.getElementById("overlayPrimary");
 
         var grid = [], nextId = 1;
-        var score = 0, best = 0, steps = 0, maxChain = 0, milestone = 300;
+        var score = 0, best = (function(){try{return parseInt(localStorage.getItem('fmBest')||'0',10)||0}catch(e){return 0}})(), steps = 0, maxChain = 0, milestone = 300;
         var busy = false, selected = null;
         var startedAt = null, elapsedBefore = 0, timerId = null;
         /* 模式：normal 休闲 / time 限时60秒 / level 目标关卡 */
@@ -1861,7 +1861,7 @@
               gained += sp.special === "rainbow" ? 80 : sp.special === "bomb" ? 30 : 40;
             });
             score += gained;
-            if (score > best) best = score;
+            if (score > best) { best = score; try{localStorage.setItem('fmBest',String(best))}catch(e){} }
             totalCleared += clearCells.length;
             clearCells.forEach(function (cell) {
               var tile = grid[cell.r][cell.c];
